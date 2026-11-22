@@ -8,12 +8,11 @@
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ##
 """Resampling utilities."""
 
-import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from os import cpu_count
 from contextlib import suppress
-from functools import partial
 from pathlib import Path
-from typing import Callable, TypeVar, Union
+from typing import Union
 
 import numpy as np
 from nibabel.loadsave import load as _nbload
@@ -31,19 +30,11 @@ from nitransforms.base import (
 )
 from nitransforms.manip import TransformChain
 
-R = TypeVar("R")
-
 SERIALIZE_VOLUME_WINDOW_WIDTH: int = 8
 """Minimum number of volumes to automatically serialize 4D transforms."""
 
 
-async def worker(job: Callable[[], R], semaphore) -> R:
-    async with semaphore:
-        loop = asyncio.get_running_loop()
-        return await loop.run_in_executor(None, job)
-
-
-async def _apply_serial(
+def _apply_serial(
     data: np.ndarray,
     spatialimage: SpatialImage,
     targets: np.ndarray,
@@ -98,38 +89,34 @@ async def _apply_serial(
         Data resampled on the 3D+t array of input coordinates.
 
     """
-    tasks = []
-    semaphore = asyncio.Semaphore(max_concurrent)
+    with ThreadPoolExecutor(max_workers=max_concurrent) as executor:
+        jobs = []
+        for t in range(n_resamplings):
+            # A 4D transform has one coordinate set per volume; a 3D transform has a
+            # single set (shape[0] == 1) reused for every volume.
+            targets_t = targets[t if targets.shape[0] > 1 else 0, ...]
 
-    for t in range(n_resamplings):
-        # A 4D transform has one coordinate set per volume; a 3D transform has a
-        # single set (shape[0] == 1) reused for every volume.
-        targets_t = targets[t if targets.shape[0] > 1 else 0, ...]
+            data_t = (
+                data
+                if data is not None
+                else spatialimage.dataobj[..., t].astype(input_dtype, copy=False)
+            )
 
-        data_t = (
-            data
-            if data is not None
-            else spatialimage.dataobj[..., t].astype(input_dtype, copy=False)
-        )
-
-        tasks.append(
-            asyncio.create_task(
-                worker(
-                    partial(
-                        ndi.map_coordinates,
-                        data_t,
-                        targets_t,
-                        output=output[..., t],
-                        order=order,
-                        mode=mode,
-                        cval=cval,
-                        prefilter=prefilter,
-                    ),
-                    semaphore,
+            jobs.append(
+                executor.submit(
+                    ndi.map_coordinates,
+                    data_t,
+                    targets_t,
+                    output=output[..., t],
+                    order=order,
+                    mode=mode,
+                    cval=cval,
+                    prefilter=prefilter,
                 )
             )
-        )
-    await asyncio.gather(*tasks)
+
+    for job in jobs:
+        job.result()  # Re-raise any exception from the workers
     return output
 
 
@@ -270,20 +257,18 @@ def apply(
             (len(ref_ndcoords), n_resamplings), dtype=input_dtype, order="F"
         )
 
-        resampled = asyncio.run(
-            _apply_serial(
-                data,
-                spatialimage,
-                targets,
-                n_resamplings,
-                resampled,
-                input_dtype,
-                order=order,
-                mode=mode,
-                cval=cval,
-                prefilter=prefilter,
-                max_concurrent=max_concurrent,
-            )
+        resampled = _apply_serial(
+            data,
+            spatialimage,
+            targets,
+            n_resamplings,
+            resampled,
+            input_dtype,
+            order=order,
+            mode=mode,
+            cval=cval,
+            prefilter=prefilter,
+            max_concurrent=max_concurrent,
         )
     else:
         data = np.asanyarray(spatialimage.dataobj, dtype=input_dtype)
