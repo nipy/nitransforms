@@ -2,6 +2,8 @@
 # vi: set ft=python sts=4 ts=4 sw=4 et:
 """Tests of nonlinear transforms."""
 
+import warnings
+
 import pytest
 
 import numpy as np
@@ -154,3 +156,14 @@ def test_chain_iadd():
     assert chain is orig
     assert len(chain.transforms) == 3
     assert np.allclose(chain.map([[0, 0, 0]]), [[1, 2, 3]])
+
+
+def test_unreferenced_chain_is_quiet():
+    """Build and inspect transforms that have no reference."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        chain = TransformChain([Affine(), Affine()])
+        composed = Affine() @ Affine()
+
+        assert chain.reference is None
+        assert composed.reference is None
