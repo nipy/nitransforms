@@ -471,3 +471,39 @@ def test_apply_4d(serialize_4d):
 
     expected = [((9 - vol, 2, 2), 1) for vol in range(nvols)]
     _assert_apply(img, xfm, expected, **kwargs)
+
+
+@pytest.mark.parametrize("serialize_4d", [True, False])
+def test_apply_chain_per_volume(serialize_4d):
+    """Resample 4D data through a chain of a 3D affine and per-volume affines."""
+    nvols = 9
+    base = np.zeros((10, 5, 5), dtype=np.float32)
+    base[9, 2, 2] = 1
+    # Distinguish volumes so a per-volume mix-up would be caught
+    img = nb.Nifti1Image(
+        np.stack([(vol + 1) * base for vol in range(nvols)], axis=-1), np.eye(4)
+    )
+    kwargs = {} if serialize_4d else {"serialize_nvols": nvols + 1}
+
+    coreg = nitl.Affine.from_matvec(vec=(1, 0, 0))
+    hmc = nitl.LinearTransformsMapping(
+        [nitl.Affine.from_matvec(vec=(vol, 0, 0)) for vol in range(nvols)]
+    )
+    chain = nitm.TransformChain([coreg, hmc])
+
+    expected = [((8 - vol, 2, 2), vol + 1) for vol in range(nvols)]
+    _assert_apply(img, chain, expected, **kwargs)
+
+
+def test_apply_chain_mismatched_volumes():
+    """Per-volume transforms of different lengths cannot be chained."""
+    img = nb.Nifti1Image(np.zeros((10, 5, 5, 2), dtype=np.float32), np.eye(4))
+    chain = nitm.TransformChain(
+        [
+            nitl.LinearTransformsMapping([np.eye(4)] * 2),
+            nitl.LinearTransformsMapping([np.eye(4)] * 3),
+        ]
+    )
+
+    with pytest.raises(ValueError, match="per-volume"):
+        apply(chain, img, reference=img)
