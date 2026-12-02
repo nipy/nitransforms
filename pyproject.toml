@@ -55,6 +55,17 @@ all = [
 [project.scripts]
 nb-transform = "nitransforms.cli:main"
 
+[dependency-groups]
+doc = [
+    "ipython",
+    "matplotlib",
+    "nbsphinx",
+    "packaging",
+    "sphinx",
+    "sphinx-autodoc-typehints",
+    "sphinx_rtd_theme",
+]
+
 [tool.setuptools.packages.find]
 include = ["nitransforms*"]
 
@@ -78,6 +89,7 @@ FSLOUTPUTTYPE = "NIFTI_GZ"
 default = ["production", "conda", "tools"]  # "bare-metal"
 dev = ["test", "conda", "tools"]
 min = ["test", "conda", "min"]
+docs = ["doc", "niftiext", "conda"]
 # CI
 py312 = ["test", "py312"]
 py313 = ["test", "py313"]
@@ -92,6 +104,13 @@ nitransforms = { path = ".", editable = false }
 
 [tool.pixi.feature.test.tasks]
 test = "pytest --durations=20 --durations-min=1.0 --cov-report term-missing -n auto"
+
+[tool.pixi.feature.doc.dependencies]
+pandoc = "*"
+
+[tool.pixi.feature.doc.tasks.docs]
+cmd = "sphinx-build -T -b html docs {{ outdir }}"
+args = [{ arg = "outdir", default = "docs/_build/html" }]
 
 [tool.pixi.feature.min]
 solve-strategy = "lowest-direct"
