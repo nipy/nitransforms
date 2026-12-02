@@ -101,11 +101,15 @@ exclude_lines = [
     "warnings\\.warn",
 ]
 
-[tool.flake8]
-max-line-length = 99
-doctests = false
-ignore = [
-    "E266",
-    "E231",
-    "W503",
-]
+[tool.ruff]
+line-length = 99
+extend-exclude = ["docs/notebooks"]
+
+[tool.ruff.lint]
+preview = true
+select = ["E", "W", "F"]
+ignore = ["E266", "E231"]
+
+[tool.codespell]
+skip = "*.svg,*.ipynb,pixi.lock,.git,docs/_build"
+ignore-words-list = "nd"

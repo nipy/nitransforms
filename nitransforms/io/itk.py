@@ -386,7 +386,7 @@ class ITKCompositeH5:
         try:
             h5group["1"][f"{typo_fallback}Parameters"]
         except KeyError:
-            typo_fallback = "Tranform"
+            typo_fallback = "Tranform"  # codespell:ignore tranform
 
         for xfm in list(h5group.values())[1:]:
             if xfm["TransformType"][0].startswith(b"AffineTransform"):

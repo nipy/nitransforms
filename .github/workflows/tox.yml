@@ -116,21 +116,3 @@ jobs:
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
         if: ${{ always() }}
-
-  checks:
-    runs-on: 'ubuntu-latest'
-    continue-on-error: true
-    strategy:
-      matrix:
-        check: ['style']
-
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Install the latest version of uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-      - name: Show tox config
-        run: uvx tox c
-      - name: Show tox config (this call)
-        run: uvx tox c -e ${{ matrix.check }}
-      - name: Run check
-        run: uvx tox -e ${{ matrix.check }}
