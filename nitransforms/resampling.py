@@ -29,6 +29,7 @@ from nitransforms.base import (
     SpatialReference,
     _as_homogeneous,
 )
+from nitransforms.manip import TransformChain
 
 R = TypeVar("R")
 
@@ -225,8 +226,8 @@ def apply(
 
     # Number of data volumes
     data_nvols = 1 if spatialimage.ndim < 4 else spatialimage.shape[-1]
-    # Number of transforms: transforms chains (e.g., affine + field, are a single transform)
-    xfm_nvols = 1 if transform.ndim < 4 else len(transform)
+    # Number of transforms: chains count the volumes of their per-volume members
+    xfm_nvols = _nvols(transform)
 
     if data_nvols != xfm_nvols and min(data_nvols, xfm_nvols) > 1:
         raise ValueError(
@@ -344,6 +345,19 @@ def apply(
 
     output_dtype = output_dtype or input_dtype
     return resampled.astype(output_dtype)
+
+
+def _nvols(transform):
+    """Get the number of volumes a transform resamples (1 if not per-volume)."""
+    if not isinstance(transform, TransformChain):
+        return len(transform)
+
+    nvols = {_nvols(xfm) for xfm in transform.transforms} - {1}
+    if len(nvols) > 1:
+        raise ValueError(
+            f"Cannot chain per-volume transforms of different lengths {sorted(nvols)}."
+        )
+    return nvols.pop() if nvols else 1
 
 
 def cap_dtype(dt, nbytes):
