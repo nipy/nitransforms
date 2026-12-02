@@ -48,8 +48,9 @@ jobs:
           git ls-remote $TEST_DATA_REPO \
             | awk '/HEAD/{ print "SHA=" $1 }' >> $GITHUB_OUTPUT
 
+      # Test data only; never used to build release artifacts
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
+        with: # zizmor: ignore[cache-poisoning]
           path: ${{ env.TEST_DATA_HOME }}
           key: data-cache-v3-${{ steps.test-head.outputs.SHA }}
           restore-keys: |
@@ -77,6 +78,7 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.TEST_DATA_HOME }}
