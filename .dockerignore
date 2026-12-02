@@ -52,7 +52,6 @@ nosetests.xml
 coverage.xml
 *,cover
 .hypothesis/
-.pep8speaks.yml
 
 # Translations
 *.mo

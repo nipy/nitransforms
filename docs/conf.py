@@ -36,6 +36,7 @@ extensions = [
     "sphinx.ext.intersphinx",
     "sphinx.ext.mathjax",
     "sphinx.ext.napoleon",
+    "sphinx_autodoc_typehints",
     "sphinx.ext.viewcode",
     "nbsphinx",
     "IPython.sphinxext.ipython_console_highlighting",
@@ -57,6 +58,9 @@ autodoc_mock_imports = [
 # of parameters.
 napoleon_use_param = True
 napoleon_custom_sections = []
+typehints_use_signature = True
+typehints_use_signature_return = True
+typehints_defaults = "comma"
 
 # Add any paths that contain templates here, relative to this directory.
 templates_path = ["_templates"]

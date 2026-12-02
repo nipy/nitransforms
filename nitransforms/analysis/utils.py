@@ -103,9 +103,9 @@ def extract_motion_parameters(
 
     Parameters
     ----------
-    motion_parameters : :obj:`~numpy.ndarray`
+    motion_parameters
         An ``(T, 6)`` array of motion parameters.
-    fmt : :obj:`str`, optional
+    fmt
         Parameter format specification. Supported formats:
 
         - `:data:`~nitransforms.analysis.utils.MOTION_FORMAT_AFNI`:
@@ -168,11 +168,11 @@ def extract_motion_parameters(
 def affine_to_motion_params(
     affine: Affine | LinearTransformsMapping | np.ndarray
 ) -> MotionParameters:
-    """Convert an affine transformation or sequence of transformations into a :class:`MotionParameters`.
+    """Convert affine transformation(s) into a :class:`MotionParameters`.
 
     Parameters
     ----------
-    affine : :obj:`~nitransforms.linear.Affine`, :obj:`~nitransforms.linear.LinearTransformsMapping`, or :obj:`~numpy.ndarray`
+    affine
         A single ``(4, 4)`` affine matrix, an :class:`~nitransforms.linear.Affine`
         instance, a :class:`~nitransforms.linear.LinearTransformsMapping` sequence,
         or a batch array of shape ``(T, 4, 4)``.
@@ -236,7 +236,7 @@ def motion_params_to_affine(motion_parameters: MotionParameters) -> LinearTransf
 
     Parameters
     ----------
-    motion_parameters : :class:`~nitransforms.analysis.utils.MotionParameters`
+    motion_parameters
         A :class:`MotionParameters` object holding translations and rotations.
 
     Returns
@@ -286,15 +286,15 @@ def compute_fd_from_motion(
 
     Parameters
     ----------
-    motion_parameters : :obj:`MotionParameters`
+    motion_parameters
         Either a :class:`MotionParameters` instance, a `(T, 3)` array of translations,
         or a legacy `(T, 6)` combined array.
-    radius : :obj:`float`, optional
+    radius
         Radius (in mm) of a sphere mimicking the size of a typical human brain.
 
     Returns
     -------
-    :obj:`~numpy.ndarray`
+    :class:`~numpy.ndarray`
         The framewise displacement (FD) at each timepoint as the L1 norm of
         frame-to-frame displacement across translations and rotation-derived
         displacements.
@@ -351,21 +351,21 @@ def compute_fd_from_transform(
 
     Parameters
     ----------
-    img : :obj:`~nibabel.spatialimages.SpatialImage`
+    img
         The reference image. Used to extract the center coordinates.
-    xfm : :obj:`~nitransforms.base.TransformBase`
+    xfm
         The transformation to test. Applied to coordinates around the image center.
-    xfm_prev : :obj:`~nitransforms.base.TransformBase`, optional
+    xfm_prev
         A previous transformation to compare with. If ``None``, the identity
         transformation is assumed (no transformation).
-    radius : :obj:`float`, optional
+    radius
         The radius (in mm) of the spherical neighborhood around the center of the image.
-    n_vertices : :obj:`int`, optional
+    n_vertices
         The number of vertices to sample on the sphere.
 
     Returns
     -------
-    :obj:`float`
+    :class:`float`
         The average framewise displacement (FD) for the test transformation.
 
     Raises
@@ -387,8 +387,9 @@ def compute_fd_from_transform(
     if n_vertices < 1:
         raise ValueError("n_vertices must be >= 1")
 
-    # For a single vertex, use rigid-body parameter increments (L1 translation + radius-scaled L1 rotation)
-    # instead of point sampling to avoid dependence on an arbitrary sphere vertex.
+    # For a single vertex, use rigid-body parameter increments
+    # (L1 translation + radius-scaled L1 rotation) instead of point sampling
+    # to avoid dependence on an arbitrary sphere vertex.
     if n_vertices == 1:
         # Relative transform from previous frame to current frame
         rel = np.linalg.inv(xfm_prev.matrix) @ xfm.matrix
@@ -421,19 +422,19 @@ def displacements_within_mask(
 
     Parameters
     ----------
-    mask_img : :obj:`~nibabel.spatialimages.SpatialImage`
+    mask_img
         A mask image that defines the region of interest. Voxel coordinates
         within the mask are transformed.
-    xfm : :obj:`~nitransforms.base.TransformBase`
+    xfm
         The transformation to test. This transformation is applied to the
         voxel coordinates.
-    xfm_prev : :obj:`~nitransforms.base.TransformBase`, optional
+    xfm_prev
         A previous (reference) transformation to compare with. If ``None``, the identity
         transformation is assumed (no transformation).
 
     Returns
     -------
-    :obj:`~numpy.ndarray`
+    :class:`~numpy.ndarray`
         An array of displacements (in mm) for each voxel within the mask.
 
     Examples
@@ -478,12 +479,12 @@ def sample_unit_sphere(n_points: int = 8) -> np.ndarray:
 
     Parameters
     ----------
-    n_points : :obj:`int`
+    n_points
         Number of points on the sphere.
 
     Returns
     -------
-    :obj:`~numpy.ndarray`
+    :class:`~numpy.ndarray`
         An array of shape ``(n_points, 3)`` whose rows have unit norm.
 
     Raises

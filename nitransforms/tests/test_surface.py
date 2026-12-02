@@ -155,7 +155,7 @@ def test_ProjectUnproject(testdata_path):
         testdata_path / "sub-sid000005_ses-budapest_acq-MPRAGE_hemi-R_pial.surf.gii"
     )
 
-    # test project-unproject funcitonality
+    # test project-unproject functionality
     projunproj = SurfaceResampler(sphere_reg_path, fslr_sphere_path)
     with pytest.raises(ValueError):
         projunproj.apply(pial_path)

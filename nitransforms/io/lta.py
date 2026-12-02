@@ -158,7 +158,7 @@ class FSLinearTransform(LinearTransformStruct):
         Parameters
         ----------
         new_type : str, int
-            Tranformation type
+            Transformation type
 
         """
         sa = self.structarr
@@ -193,7 +193,7 @@ class FSLinearTransform(LinearTransformStruct):
 
         Seemingly, the matrix of an LTA is defined such that it
         maps coordinates from the ``dest volume`` to the ``src volume``.
-        Therefore, without inversion, the LTA matrix is appropiate
+        Therefore, without inversion, the LTA matrix is appropriate
         to move the information from ``src volume`` into the
         ``dest volume``'s grid.
 

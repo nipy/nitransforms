@@ -6,5 +6,6 @@ packaging
 pydot>=1.2.3
 pydotplus
 sphinx-argparse
+sphinx-autodoc-typehints
 sphinx~=7.0
 sphinx_rtd_theme

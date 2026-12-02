@@ -288,7 +288,7 @@ class ITKLinearTransformArray(BaseLinearTransformList):
         The moving and reference parameters are included in this
         method's signature for a consistent API, but they have no
         effect on this particular method because ITK already uses
-        RAS+ coordinates to describe transfroms internally.
+        RAS+ coordinates to describe transforms internally.
 
         """
         _self = cls()
@@ -386,7 +386,7 @@ class ITKCompositeH5:
         try:
             h5group["1"][f"{typo_fallback}Parameters"]
         except KeyError:
-            typo_fallback = "Tranform"
+            typo_fallback = "Tranform"  # codespell:ignore tranform
 
         for xfm in list(h5group.values())[1:]:
             if xfm["TransformType"][0].startswith(b"AffineTransform"):

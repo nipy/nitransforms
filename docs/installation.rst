@@ -28,3 +28,8 @@ and install the tool in *editable* mode::
 
   cd nitransforms
   python -m pip install -e .
+
+Then install the `pre-commit <https://pre-commit.com/>`__ hooks that check style and spelling
+(for example, with `uv <https://docs.astral.sh/uv/>`__)::
+
+  uvx pre-commit install
