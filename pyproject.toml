@@ -138,6 +138,48 @@ h5py = ">=3.11"
 ants = ">=2.6"
 fsl-flirt = ">=2111.4"
 
+[tool.tox]
+requires = ["tox>=4.21", "tox-uv"]
+env_list = ["py313-pre", "py314-pre", "py315-pre"]
+skip_missing_interpreters = false
+
+[tool.tox.env_run_base]
+description = "Pytest with coverage against pre-release dependencies"
+pip_pre = true
+pass_env = [
+    # Overrides default location for finding test data
+    "TEST_DATA_HOME",
+    # getpass.getuser() sources for Windows:
+    "LOGNAME",
+    "USER",
+    "LNAME",
+    "USERNAME",
+    "PYTHON_GIL",
+    # Pass user color preferences through
+    "PY_COLORS",
+    "FORCE_COLOR",
+    "NO_COLOR",
+    "CLICOLOR",
+    "CLICOLOR_FORCE",
+]
+extras = ["test"]
+commands = [
+    ["python", "-c", "import nitransforms; print(nitransforms.__version__)"],
+    [
+        "pytest",
+        "--durations=20",
+        "--durations-min=1.0",
+        "--cov-report=term-missing",
+        { replace = "posargs", default = ["-n", "auto"], extend = true },
+    ],
+]
+
+[tool.tox.env_run_base.set_env]
+FSLOUTPUTTYPE = "NIFTI_GZ"
+PIP_EXTRA_INDEX_URL = "https://pypi.anaconda.org/scientific-python-nightly-wheels/simple"
+UV_INDEX = "https://pypi.anaconda.org/scientific-python-nightly-wheels/simple"
+UV_INDEX_STRATEGY = "unsafe-best-match"
+
 [tool.pytest.ini_options]
 minversion = "6"
 testpaths = ["nitransforms"]

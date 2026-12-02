@@ -1,0 +1,100 @@
+name: Prerelease tests
+
+on:
+  push:
+    branches:
+      - ci/prerelease
+  schedule:
+    - cron: "0 0 * * 1"
+  # Allow job to be triggered manually from GitHub interface
+  workflow_dispatch:
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # Force tox and pytest to use color
+  FORCE_COLOR: true
+  TEST_DATA_HOME: /home/runner/testdata/nitransforms-tests
+  TEST_DATA_REPO: https://github.com/nipreps-data/nitransforms-tests
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # Check each supported Python against pre-release dependencies
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    strategy:
+      matrix:
+        environment: ["py313-pre", "py314-pre", "py315-pre"]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install the latest version of uv
+        uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          prune-cache: true
+      - name: Check test data remote HEAD
+        id: test-head
+        run: |
+          git ls-remote $TEST_DATA_REPO \
+            | awk '/HEAD/{ print "SHA=" $1 }' >> $GITHUB_OUTPUT
+      - name: Restore cached test data
+        id: data-cache-restore
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.TEST_DATA_HOME }}
+          key: data-cache-v3-${{ steps.test-head.outputs.SHA }}
+      - name: Install test data
+        if: steps.data-cache-restore.outputs.cache-hit != 'true'
+        run: |
+          git config --global user.name 'NiPreps Bot'
+          git config --global user.email 'nipreps@gmail.com'
+          uv tool install \
+            --with-executables-from=git-annex \
+            --with-executables-from=datalad-next \
+            --with-executables-from=datalad-osf \
+            datalad
+          mkdir -p "$(dirname "$TEST_DATA_HOME")"
+          rm -rf "$TEST_DATA_HOME"
+          datalad install -s $TEST_DATA_REPO $TEST_DATA_HOME
+          datalad get -J 2 -d $TEST_DATA_HOME
+      - name: Install tox
+        run: uv tool install --with=tox-uv tox
+      - name: Show tox config
+        run: tox c -e ${{ matrix.environment }}
+      - name: Setup test suite
+        run: tox run -vv --notest -e ${{ matrix.environment }}
+      - name: Run test suite
+        id: pre
+        run: tox run -v --skip-pkg-install --exit-and-dump-after 1200 -e ${{ matrix.environment }}
+      - name: Create issue
+        # Workflows triggered by schedule only notify the workflow creator
+        # So let's open an issue to make sure this is visible to all
+        if: ${{ failure() }}
+        uses: JasonEtco/create-an-issue@1b14a70e4d8dc185e5cc76d3bec9eab20257b2c5 # v2.9.2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          run_id: ${{ github.run_id }}
+          repository: ${{ github.repository }}
+          workflow_name: PRE-RELEASE TESTS
+        with:
+          filename: .github/workflow_failure.md
+          update_existing: true
+          search_existing: open
+      - name: Return failure
+        if: ${{ failure() }}
+        run: exit 1
