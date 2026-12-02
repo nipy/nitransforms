@@ -66,6 +66,59 @@ __version__ = "{version}"
 """
 fallback_version = "0.0"
 
+[tool.pixi.workspace]
+channels = ["https://fsl.fmrib.ox.ac.uk/fsldownloads/fslconda/public", "conda-forge"]
+platforms = ["linux-64"]
+
+[tool.pixi.activation.env]
+FSLDIR = "$CONDA_PREFIX"
+FSLOUTPUTTYPE = "NIFTI_GZ"
+
+[tool.pixi.environments]
+default = ["production", "conda", "tools"]  # "bare-metal"
+dev = ["test", "conda", "tools"]
+min = ["test", "conda", "min"]
+# CI
+py312 = ["test", "py312"]
+py313 = ["test", "py313"]
+py314 = ["test", "py314"]
+
+[tool.pixi.pypi-dependencies]
+nitransforms = { path = ".", editable = true }
+[tool.pixi.feature.production.pypi-dependencies]
+nitransforms = { path = ".", editable = false }
+
+[tool.pixi.tasks]
+
+[tool.pixi.feature.test.tasks]
+test = "pytest --durations=20 --durations-min=1.0 --cov-report term-missing -n auto"
+
+[tool.pixi.feature.min]
+solve-strategy = "lowest-direct"
+[tool.pixi.feature.min.dependencies]
+python = "3.11.*"
+
+[tool.pixi.feature.py312.dependencies]
+python = "3.12.*"
+[tool.pixi.feature.py313.dependencies]
+python = "3.13.*"
+[tool.pixi.feature.py314.dependencies]
+python = "3.14.*"
+
+[tool.pixi.feature.conda.dependencies]
+# Installed from conda as dependencies of conda packages; keep in sync with
+# project.dependencies so the min environment can resolve with lowest-direct
+nibabel = ">=5.2"
+numpy = ">=2.0"
+scipy = ">=1.13"
+h5py = ">=3.11"
+
+# External tools used by the tests; keep `tools` out of `min`: with ANTs there,
+# lowest-direct takes ants' newest build, whose hdf5 pushes h5py above its floor
+[tool.pixi.feature.tools.dependencies]
+ants = ">=2.6"
+fsl-flirt = ">=2111.4"
+
 [tool.pytest.ini_options]
 minversion = "6"
 testpaths = ["nitransforms"]
