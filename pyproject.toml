@@ -38,11 +38,11 @@ NiBabel = "https://github.com/nipy/nibabel/pull/656"
 [project.optional-dependencies]
 niftiext = ["lxml >= 5.0"]
 test = [
-    "pytest >= 6.2.5",
+    "pytest >= 7.1",
     "pytest-cov >= 2.11",
     "pytest-env",
     "pytest-xdist >= 2.5",
-    "coverage[toml] >= 5.2.1",
+    "coverage[toml] >= 6.0",
     "nitransforms[niftiext]",
 ]
 # Aliases
@@ -55,6 +55,17 @@ all = [
 [project.scripts]
 nb-transform = "nitransforms.cli:main"
 
+[dependency-groups]
+doc = [
+    "ipython",
+    "matplotlib",
+    "nbsphinx",
+    "packaging",
+    "sphinx",
+    "sphinx-autodoc-typehints",
+    "sphinx_rtd_theme",
+]
+
 [tool.setuptools.packages.find]
 include = ["nitransforms*"]
 
@@ -65,6 +76,109 @@ write_to_template = """\
 __version__ = "{version}"
 """
 fallback_version = "0.0"
+
+[tool.pixi.workspace]
+channels = ["https://fsl.fmrib.ox.ac.uk/fsldownloads/fslconda/public", "conda-forge"]
+platforms = ["linux-64"]
+
+[tool.pixi.activation.env]
+FSLDIR = "$CONDA_PREFIX"
+FSLOUTPUTTYPE = "NIFTI_GZ"
+
+[tool.pixi.environments]
+default = ["production", "conda", "tools"]  # "bare-metal"
+dev = ["test", "conda", "tools"]
+min = ["test", "conda", "min"]
+docs = ["doc", "niftiext", "conda"]
+# CI
+py312 = ["test", "py312"]
+py313 = ["test", "py313"]
+py314 = ["test", "py314"]
+
+[tool.pixi.pypi-dependencies]
+nitransforms = { path = ".", editable = true }
+[tool.pixi.feature.production.pypi-dependencies]
+nitransforms = { path = ".", editable = false }
+
+[tool.pixi.tasks]
+
+[tool.pixi.feature.test.tasks]
+test = "pytest --durations=20 --durations-min=1.0 --cov-report term-missing -n auto"
+
+[tool.pixi.feature.doc.dependencies]
+pandoc = "*"
+
+[tool.pixi.feature.doc.tasks.docs]
+cmd = "sphinx-build -T -b html docs {{ outdir }}"
+args = [{ arg = "outdir", default = "docs/_build/html" }]
+
+[tool.pixi.feature.min]
+solve-strategy = "lowest-direct"
+[tool.pixi.feature.min.dependencies]
+python = "3.11.*"
+
+[tool.pixi.feature.py312.dependencies]
+python = "3.12.*"
+[tool.pixi.feature.py313.dependencies]
+python = "3.13.*"
+[tool.pixi.feature.py314.dependencies]
+python = "3.14.*"
+
+[tool.pixi.feature.conda.dependencies]
+# Installed from conda as dependencies of conda packages; keep in sync with
+# project.dependencies so the min environment can resolve with lowest-direct
+nibabel = ">=5.2"
+numpy = ">=2.0"
+scipy = ">=1.13"
+h5py = ">=3.11"
+
+# External tools used by the tests; keep `tools` out of `min`: with ANTs there,
+# lowest-direct takes ants' newest build, whose hdf5 pushes h5py above its floor
+[tool.pixi.feature.tools.dependencies]
+ants = ">=2.6"
+fsl-flirt = ">=2111.4"
+
+[tool.tox]
+requires = ["tox>=4.21", "tox-uv"]
+env_list = ["py313-pre", "py314-pre", "py315-pre"]
+skip_missing_interpreters = false
+
+[tool.tox.env_run_base]
+description = "Pytest with coverage against pre-release dependencies"
+pip_pre = true
+pass_env = [
+    # Overrides default location for finding test data
+    "TEST_DATA_HOME",
+    # getpass.getuser() sources for Windows:
+    "LOGNAME",
+    "USER",
+    "LNAME",
+    "USERNAME",
+    "PYTHON_GIL",
+    # Pass user color preferences through
+    "PY_COLORS",
+    "FORCE_COLOR",
+    "NO_COLOR",
+    "CLICOLOR",
+    "CLICOLOR_FORCE",
+]
+extras = ["test"]
+commands = [
+    ["python", "-c", "import nitransforms; print(nitransforms.__version__)"],
+    [
+        "pytest",
+        "--durations=20",
+        "--durations-min=1.0",
+        "--cov-report=term-missing",
+        { replace = "posargs", default = ["-n", "auto"], extend = true },
+    ],
+]
+
+[tool.tox.env_run_base.set_env]
+FSLOUTPUTTYPE = "NIFTI_GZ"
+PIP_EXTRA_INDEX_URL = "https://pypi.anaconda.org/scientific-python-nightly-wheels/simple"
+UV_INDEX = "https://pypi.anaconda.org/scientific-python-nightly-wheels/simple"
+UV_INDEX_STRATEGY = "unsafe-best-match"
 
 [tool.pytest.ini_options]
 minversion = "6"

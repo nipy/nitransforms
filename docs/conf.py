@@ -218,8 +218,8 @@ apidoc_extra_args = ["--module-first", "-d 1", "-T"]
 intersphinx_mapping = {
     "python": ("https://docs.python.org/3/", None),
     "numpy": ("https://numpy.org/doc/stable/", None),
-    "scipy": ("https://docs.scipy.org/doc/scipy/reference", None),
-    "matplotlib": ("https://matplotlib.org/", None),
+    "scipy": ("https://docs.scipy.org/doc/scipy", None),
+    "matplotlib": ("https://matplotlib.org/stable/", None),
     "nibabel": ("https://nipy.org/nibabel/", None),
     "h5py": ("https://docs.h5py.org/en/latest/", None),
 }

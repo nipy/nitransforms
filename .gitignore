@@ -83,3 +83,6 @@ local_settings.py
 *.swp
 .vscode/
 .DS_Store
+
+# pixi environments
+.pixi/

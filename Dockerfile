@@ -2,45 +2,28 @@
 ARG BASE_IMAGE=ubuntu:jammy-20250730
 
 #
-# Build wheel
+# Build the pixi environment
 #
-FROM ghcr.io/astral-sh/uv:python3.13-alpine AS src
-RUN apk add git
-COPY . /src
-RUN uv build --wheel /src
-
-#
-# Download stages
-#
-
-# Utilities for downloading packages
-FROM ${BASE_IMAGE} AS downloader
-# Bump the date to current to refresh curl/certificates/etc
-RUN echo "2025.09.25"
+FROM ghcr.io/prefix-dev/pixi:0.85.0 AS build
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
-                    binutils \
-                    bzip2 \
                     ca-certificates \
-                    curl \
-                    unzip && \
+                    git && \
     apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+# Run post-link scripts during install, but use global to keep out of source tree
+RUN pixi config set --global run-post-link-scripts insecure
 
-RUN update-ca-certificates -f
+# Install dependencies before the package itself to leverage caching
+RUN mkdir /app
+COPY pixi.lock pyproject.toml /app/
+WORKDIR /app
+RUN --mount=type=cache,target=/root/.cache/rattler pixi install -e dev --frozen --skip nitransforms
+# Note that PATH gets hard-coded. Remove it and re-apply in final image
+RUN pixi shell-hook -e dev --as-is | grep -v PATH > /shell-hook.sh
 
-# Micromamba
-FROM downloader AS micromamba
-
-WORKDIR /
-# Bump the date to current to force update micromamba
-RUN echo "2025.09.05"
-RUN curl -Ls https://micro.mamba.pm/api/micromamba/linux-64/latest | tar -xvj bin/micromamba
-
-ENV MAMBA_ROOT_PREFIX="/opt/conda"
-COPY env.yml /tmp/env.yml
-WORKDIR /tmp
-RUN micromamba create -y -f /tmp/env.yml && \
-    micromamba clean -y -a
+# Finally, install the package (editable, with .git so setuptools_scm finds the version)
+COPY . /app
+RUN --mount=type=cache,target=/root/.cache/rattler pixi install -e dev --frozen
 
 #
 # Main stage
@@ -94,29 +77,24 @@ RUN useradd -m -s /bin/bash -G users neuro
 WORKDIR /home/neuro
 ENV HOME="/home/neuro"
 
-COPY --from=micromamba /bin/micromamba /bin/micromamba
-COPY --from=micromamba /opt/conda/envs/nitransforms /opt/conda/envs/nitransforms
-
-ENV MAMBA_ROOT_PREFIX="/opt/conda"
-RUN micromamba shell init -s bash && \
-    echo "micromamba activate nitransforms" >> $HOME/.bashrc
-ENV PATH="/opt/conda/envs/nitransforms/bin:$PATH"
+COPY --link --from=build /app/.pixi/envs/dev /app/.pixi/envs/dev
+# The editable install maps nitransforms to /app/nitransforms
+COPY --link --from=build /app/nitransforms /app/nitransforms
+COPY --link --from=build /shell-hook.sh /shell-hook.sh
+RUN cat /shell-hook.sh >> $HOME/.bashrc
+ENV PATH="/app/.pixi/envs/dev/bin:$PATH"
 
 # FSL environment
 ENV LANG="C.UTF-8" \
     LC_ALL="C.UTF-8" \
     PYTHONNOUSERSITE=1 \
-    FSLDIR="/opt/conda/envs/nitransforms" \
+    FSLDIR="/app/.pixi/envs/dev" \
     FSLOUTPUTTYPE="NIFTI_GZ" \
     FSLMULTIFILEQUIT="TRUE" \
     FSLLOCKDIR="" \
     FSLMACHINELIST="" \
     FSLREMOTECALL="" \
     FSLGECUDAQ="cuda.q"
-
-# Install package
-COPY --from=src /src/dist/*.whl .
-RUN python -m pip install --no-cache-dir $( ls *.whl )[all]
 
 RUN ldconfig
 WORKDIR /tmp/
