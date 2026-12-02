@@ -261,7 +261,9 @@ class SurfaceResampler(SurfaceTransformBase):
             for s_ix, dd in enumerate(bc_weights):
                 for k, v in dd.items():
                     mat[s_ix, k] = v
-                # bary_nearest.append(np.array(list(dd.keys()))[np.array(list(dd.values())).argmax()])
+                # bary_nearest.append(
+                #     np.array(list(dd.keys()))[np.array(list(dd.values())).argmax()]
+                # )
             # bary_nearest = np.array(bary_nearest)
             # transpose so that number of out vertices is columns
             self.mat = sparse.csr_array(mat.T)

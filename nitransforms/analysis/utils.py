@@ -387,8 +387,9 @@ def compute_fd_from_transform(
     if n_vertices < 1:
         raise ValueError("n_vertices must be >= 1")
 
-    # For a single vertex, use rigid-body parameter increments (L1 translation + radius-scaled L1 rotation)
-    # instead of point sampling to avoid dependence on an arbitrary sphere vertex.
+    # For a single vertex, use rigid-body parameter increments
+    # (L1 translation + radius-scaled L1 rotation) instead of point sampling
+    # to avoid dependence on an arbitrary sphere vertex.
     if n_vertices == 1:
         # Relative transform from previous frame to current frame
         rel = np.linalg.inv(xfm_prev.matrix) @ xfm.matrix
