@@ -288,7 +288,7 @@ class ITKLinearTransformArray(BaseLinearTransformList):
         The moving and reference parameters are included in this
         method's signature for a consistent API, but they have no
         effect on this particular method because ITK already uses
-        RAS+ coordinates to describe transfroms internally.
+        RAS+ coordinates to describe transforms internally.
 
         """
         _self = cls()

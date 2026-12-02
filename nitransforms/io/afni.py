@@ -364,7 +364,7 @@ def _afni_warpdrive(oblique, forward=True):
     forward : :obj:`bool`
         Returns the forward transformation if True, i.e.,
         the matrix to convert an oblique affine into an AFNI's plumb (if ``True``)
-        or viceversa plumb -> oblique (if ``false``).
+        or vice versa plumb -> oblique (if ``false``).
 
     Returns
     -------

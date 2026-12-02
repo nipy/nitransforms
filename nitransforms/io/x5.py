@@ -52,7 +52,7 @@ class X5Transform:
     """An OPTIONAL extension of type to drive the interpretation of AdditionalParameters."""
     representation: Optional[str] = None
     """
-    A string specifiying the transform representation or model, REQUIRED only for nonlinear Type.
+    A string specifying the transform representation or model, REQUIRED only for nonlinear Type.
     """
     metadata: Optional[Dict[str, Any]] = None
     """An OPTIONAL string (JSON) to embed metadata."""

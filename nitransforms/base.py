@@ -280,7 +280,7 @@ class TransformBase:
         Enable ``len()``.
 
         By default, all transforms are of length one.
-        This must be overriden by transforms arrays and chains.
+        This must be overridden by transforms arrays and chains.
 
         Example
         -------

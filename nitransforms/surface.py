@@ -208,7 +208,7 @@ class SurfaceResampler(SurfaceTransformBase):
         Parameters
         ----------
         reference: spherical surface of the reference space.
-            Output will have number of indices equal to the number of indicies in this surface.
+            Output will have number of indices equal to the number of indices in this surface.
             Both reference and moving should be in the same coordinate space.
         moving: spherical surface that will be resampled.
             Both reference and moving should be in the same coordinate space.

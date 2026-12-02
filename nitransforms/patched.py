@@ -25,7 +25,7 @@ def shape_zoom_affine(shape, zooms, x_flip=True, y_flip=False):
     Returns
     -------
     aff : (4,4) array
-       affine giving correspondance of voxel coordinates to mm
+       affine giving correspondence of voxel coordinates to mm
        coordinates, taking the center of the image as origin
 
     Examples

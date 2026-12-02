@@ -41,7 +41,7 @@ def get_linear_factory(fmt, is_array=True):
     Returns
     -------
     type
-        The class object (not an instance) of the linear transfrom to be created
+        The class object (not an instance) of the linear transform to be created
         (for example, :obj:`~nitransforms.io.itk.ITKLinearTransform`).
 
     Examples
