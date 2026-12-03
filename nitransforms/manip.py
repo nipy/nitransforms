@@ -22,6 +22,7 @@ from nitransforms.io.x5 import from_filename as load_x5
 from nitransforms.linear import (  # noqa: F401
     Affine,
     from_x5 as linear_from_x5,
+    load as load_linear,
 )
 from nitransforms.nonlinear import (  # noqa: F401
     DenseFieldTransform,
@@ -322,6 +323,45 @@ def _as_chain(x):
     if isinstance(x, Iterable):
         return [xfm for item in x for xfm in _as_chain(item)]
     return [x]
+
+
+def load_chain(filenames, *, inverse=False):
+    """Load a chain from linear transform files and composite ITK HDF5 files.
+
+    Parameters
+    ----------
+    filenames : sequence of path-like
+        Transform files in composition order, with the last file applied first.
+        An empty sequence produces an identity affine.
+    inverse : bool or sequence of bool, optional
+        Invert all file transforms, or supply a flag for each file. A composite
+        can be inverted when all of its components are affine.
+
+    Returns
+    -------
+    TransformChain or Affine
+        A loaded transform chain, or an identity affine for an empty sequence.
+    """
+    files = [os.fspath(filename) for filename in filenames]
+    flags = [inverse] * len(files) if isinstance(inverse, (bool, np.bool_)) else list(inverse)
+    if len(flags) != len(files):
+        raise ValueError("Supply one inverse flag per transform file.")
+
+    transforms = []
+    for filename, invert in zip(reversed(files), reversed(flags), strict=True):
+        transform = (
+            TransformChain.from_filename(filename, fmt="h5")
+            if filename.endswith(".h5")
+            else load_linear(filename)
+        )
+        components = _as_chain(transform)
+        if invert:
+            if not all(isinstance(component, Affine) for component in components):
+                raise TransformError(f"Cannot invert non-affine transform in {filename}.")
+            components = [~component for component in reversed(components)]
+        transforms.extend(components)
+
+    return TransformChain(transforms) if transforms else Affine()
 
 
 load = TransformChain.from_filename
