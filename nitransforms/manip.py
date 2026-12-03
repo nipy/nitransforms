@@ -334,16 +334,21 @@ def load_chain(filenames, *, inverse=False):
         Transform files in composition order, with the last file applied first.
         An empty sequence produces an identity affine.
     inverse : bool or sequence of bool, optional
-        Invert all file transforms, or supply a flag for each file. A composite
-        can be inverted when all of its components are affine.
+        Invert each selected file in place in the composition. Pass a single
+        bool for all files or a flag for each file. Inverting an ITK composite
+        also reverses its components and requires them all to be affine.
 
     Returns
     -------
     TransformChain or Affine
         A loaded transform chain, or an identity affine for an empty sequence.
     """
-    files = [os.fspath(filename) for filename in filenames]
+    if isinstance(filenames, (str, bytes, os.PathLike)):
+        raise TypeError("Pass a sequence of transform filenames.")
+    files = [os.fsdecode(filename) for filename in filenames]
     flags = [inverse] * len(files) if isinstance(inverse, (bool, np.bool_)) else list(inverse)
+    if not all(isinstance(flag, (bool, np.bool_)) for flag in flags):
+        raise TypeError("Inverse flags must be boolean.")
     if len(flags) != len(files):
         raise ValueError("Supply one inverse flag per transform file.")
 
