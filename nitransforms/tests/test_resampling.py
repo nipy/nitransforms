@@ -2,6 +2,7 @@
 # vi: set ft=python sts=4 ts=4 sw=4 et:
 """Exercise the standalone ``apply()`` implementation."""
 
+import asyncio
 import os
 import pytest
 import numpy as np
@@ -507,3 +508,21 @@ def test_apply_chain_mismatched_volumes():
 
     with pytest.raises(ValueError, match="per-volume"):
         apply(chain, img, reference=img)
+
+
+def test_apply_in_running_event_loop():
+    """Serialized resampling works when called from a coroutine (e.g., Jupyter)."""
+    nvols = 9
+    base = np.zeros((10, 5, 5), dtype=np.float32)
+    base[9, 2, 2] = 1
+    img = nb.Nifti1Image(np.stack([base] * nvols, axis=-1), np.eye(4))
+
+    xfm = nitl.LinearTransformsMapping(
+        [nitl.Affine.from_matvec(vec=(vol, 0, 0)) for vol in range(nvols)]
+    )
+    expected = [((9 - vol, 2, 2), 1) for vol in range(nvols)]
+
+    async def resample():
+        _assert_apply(img, xfm, expected, serialize_nvols=2)
+
+    asyncio.run(resample())
