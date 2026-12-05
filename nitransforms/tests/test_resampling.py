@@ -433,6 +433,33 @@ def test_apply_3d_transform_4d_data(serialize_4d):
     _assert_apply(img, nitl.Affine(mat), expected, **kwargs)
 
 
+def test_apply_single_dense_field_to_4d_data():
+    """A single 3D displacement field applies identically to every frame."""
+    affine = np.eye(4)
+    shape = (6, 5, 4)
+    series = np.zeros((*shape, 3), dtype=np.float32)
+    series[4, 2, 2, :] = [1, 2, 3]
+    img = nb.Nifti1Image(series, affine)
+
+    # Move the upper part of the y axis by one voxel along x.
+    field = np.zeros((*shape, 3), dtype=np.float32)
+    field[:, 2:, :, 0] = 1
+    transform = nitnl.DenseFieldTransform(nb.Nifti1Image(field, affine))
+    result = np.asanyarray(apply(transform, img, order=0).dataobj)
+    expected = np.stack(
+        [
+            np.asanyarray(
+                apply(transform, nb.Nifti1Image(frame, affine), order=0).dataobj
+            )
+            for frame in np.moveaxis(series, -1, 0)
+        ],
+        axis=-1,
+    )
+    assert result.shape == series.shape
+    np.testing.assert_array_equal(result, expected)
+    np.testing.assert_array_equal(result[3, 2, 2, :], [1, 2, 3])
+
+
 @pytest.mark.parametrize("serialize_4d", [True, False])
 def test_apply_4d_transform_3d_data(serialize_4d):
     """Regression test for a 4D transform applied to a single 3D volume."""
