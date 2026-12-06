@@ -8,6 +8,7 @@ import pytest
 import numpy as np
 from subprocess import check_call
 import shutil
+import tracemalloc
 
 import nibabel as nb
 from nibabel.eulerangles import euler2mat
@@ -526,3 +527,68 @@ def test_apply_in_running_event_loop():
         _assert_apply(img, xfm, expected, serialize_nvols=2)
 
     asyncio.run(resample())
+
+
+@pytest.mark.parametrize("max_concurrent", [1, 2, 4, 8])
+@pytest.mark.parametrize("keep_file_open", [True, False])
+@pytest.mark.parametrize("data_dtype", [np.uint16, np.float32])
+@pytest.mark.parametrize("ext", [".nii", ".nii.gz"])
+def test_apply_serial_bounded_memory(
+    tmp_path, ext, data_dtype, keep_file_open, max_concurrent
+):
+    """Serialized resampling of a file does not read the whole series up front."""
+    if ext == ".nii.gz" and data_dtype is np.float32 and not keep_file_open:
+        # Each read reopens the file and decompresses it from the start, which
+        # is slow for random float32 data, and so slow that the workers keep up
+        pytest.skip("slow reads cannot outpace the workers")
+
+    # Subvoxel motion, as in head-motion correction
+    xfm = nitl.Affine(from_matvec(np.eye(3), (0.5, 0.25, 0.1)))
+    rng = np.random.default_rng(0)
+
+    excess = {}
+    for nvols in (50, 250):
+        fname = tmp_path / f"bold{nvols}{ext}"
+        data = 950 + 100 * rng.random((16, 16, 16, nvols), dtype=np.float32)
+        # uint16 is stored with a scale factor, so volumes are read as float64
+        nb.Nifti1Image(data, np.eye(4), dtype=data_dtype).to_filename(fname)
+        del data
+        bold = nb.load(fname, keep_file_open=keep_file_open)
+
+        tracemalloc.start()
+        try:
+            moved = apply(
+                xfm,
+                bold,
+                reference=bold,
+                # Ensure we always engage threading for n > 1
+                serialize_nvols=2,
+                max_concurrent=max_concurrent,
+            )
+            _, peak = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+        excess[nvols] = peak - moved.dataobj.nbytes
+
+    # Buffers, coordinates and per-worker spline coefficients cost the same for
+    # any series length. Reading volumes ahead of the workers costs one volume
+    # per volume read, and may not show when the workers keep up.
+    added_nbytes = moved.dataobj.nbytes // 250 * 200
+    growth = excess[250] - excess[50]
+    assert growth < 0.25 * added_nbytes, f"{growth=}, {added_nbytes=}"
+
+
+def test_apply_serial_propagates_errors():
+    """An error raised while resampling a volume surfaces from ``apply``."""
+    # One worker and six volumes fill the window, so the error surfaces mid-series
+    img = nb.Nifti1Image(np.zeros((10, 5, 5, 6), dtype=np.float32), np.eye(4))
+
+    with pytest.raises(RuntimeError, match="spline order"):
+        apply(
+            nitl.Affine(),
+            img,
+            reference=img,
+            order=7,
+            serialize_nvols=2,
+            max_concurrent=1,
+        )
