@@ -8,10 +8,10 @@ import numpy as np
 import nibabel as nb
 import h5py
 from ..base import TransformBase, TransformError
-from ..manip import TransformChain
+from ..manip import TransformChain, load_chain
 from ..linear import Affine
 from ..nonlinear import DenseFieldTransform
-from ..io import x5
+from ..io import itk, x5
 
 FMT = {"lta": "fs", "tfm": "itk"}
 
@@ -154,3 +154,55 @@ def test_chain_iadd():
     assert chain is orig
     assert len(chain.transforms) == 3
     assert np.allclose(chain.map([[0, 0, 0]]), [[1, 2, 3]])
+
+
+
+def test_load_chain_linear(tmp_path):
+    scale = Affine(np.diag([2.0, 3.0, 1.0, 1.0]))
+    translate = Affine.from_matvec(vec=(5, 0, 0))
+    files = [tmp_path / "scale.tfm", tmp_path / "translate.tfm"]
+    scale.to_filename(files[0], fmt="itk")
+    translate.to_filename(files[1], fmt="itk")
+
+    point = [[1.0, 2.0, 3.0]]
+    np.testing.assert_allclose(load_chain([])(point), point)
+    np.testing.assert_allclose(load_chain(files)(point), scale(translate(point)))
+    np.testing.assert_allclose(load_chain(files, inverse=True)(point), (~scale)((~translate)(point)))
+    np.testing.assert_allclose(load_chain(files, inverse=[True, False])(point), (~scale)(translate(point)))
+    with pytest.raises(ValueError, match="one inverse flag"):
+        load_chain(files, inverse=[True])
+    with pytest.raises(TypeError, match="sequence of transform filenames"):
+        load_chain(files[0])
+    with pytest.raises(TypeError, match="flags must be boolean"):
+        load_chain(files, inverse="no")
+
+
+@pytest.mark.parametrize("linear_only", [True, False])
+def test_load_chain_itk_composite(tmp_path, linear_only):
+    fname = tmp_path / "composite.h5"
+    # Write one affine and optionally a zero-displacement image in ITK storage order.
+    with h5py.File(fname, "w") as output:
+        group = output.create_group("TransformGroup")
+        group.create_group("0").create_dataset("TransformType", data=[b"CompositeTransform_double_3_3"])
+        affine = group.create_group("1")
+        affine.create_dataset("TransformType", data=[b"AffineTransform_double_3_3"])
+        xfm = itk.ITKLinearTransform.from_ras(np.diag([2.0, 3.0, 1.0, 1.0]))
+        affine.create_dataset("TransformParameters", data=np.r_[
+            xfm["parameters"][:3, :3].ravel(), xfm["parameters"][:3, 3]
+        ])
+        affine.create_dataset("TransformFixedParameters", data=xfm["offset"])
+        if not linear_only:
+            field = group.create_group("2")
+            field.create_dataset("TransformType", data=[b"DisplacementFieldTransform_double_3_3"])
+            field.create_dataset("TransformParameters", data=np.zeros(3 * 2 ** 3))
+            field.create_dataset("TransformFixedParameters", data=np.r_[
+                [2, 2, 2], [0, 0, 0], [1, 1, 1], np.eye(3).ravel()
+            ])
+    chain = load_chain([fname])
+    np.testing.assert_allclose(chain([[0, 0, 0]]), [[0, 0, 0]])
+    if linear_only:
+        np.testing.assert_allclose(load_chain([fname], inverse=True)([[2, 3, 1]]), [[1, 1, 1]])
+    else:
+        assert isinstance(chain.transforms[0], DenseFieldTransform)
+        with pytest.raises(TransformError, match="Cannot invert non-affine transform"):
+            load_chain([fname], inverse=True)
