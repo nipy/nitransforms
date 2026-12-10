@@ -8,7 +8,7 @@
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ##
 """Resampling utilities."""
 
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from os import cpu_count
 from contextlib import suppress
 from pathlib import Path
@@ -50,6 +50,11 @@ def _apply_serial(
     """
     Resample through a given transform serially, in a 3D+t setting.
 
+    Volumes are read in order on the calling thread and resampled by up to
+    ``max_concurrent`` workers.
+    At most ``2 * max_concurrent`` volumes are pending at once, which bounds
+    memory use for long series.
+
     Parameters
     ----------
     data : :obj:`~numpy.ndarray`
@@ -82,6 +87,8 @@ def _apply_serial(
         slightly blurred if *order > 1*, unless the input is prefiltered,
         i.e. it is the result of calling the spline filter on the original
         input.
+    max_concurrent : :obj:`int`, optional
+        Number of worker threads resampling volumes concurrently.
 
     Returns
     -------
@@ -89,9 +96,15 @@ def _apply_serial(
         Data resampled on the 3D+t array of input coordinates.
 
     """
+    max_pending = 2 * max_concurrent
     with ThreadPoolExecutor(max_workers=max_concurrent) as executor:
-        jobs = []
+        pending = set()
         for t in range(n_resamplings):
+            if len(pending) >= max_pending:
+                done, pending = wait(pending, return_when=FIRST_COMPLETED)
+                for job in done:
+                    job.result()  # Re-raise any exception from the workers
+
             # A 4D transform has one coordinate set per volume; a 3D transform has a
             # single set (shape[0] == 1) reused for every volume.
             targets_t = targets[t if targets.shape[0] > 1 else 0, ...]
@@ -102,7 +115,7 @@ def _apply_serial(
                 else spatialimage.dataobj[..., t].astype(input_dtype, copy=False)
             )
 
-            jobs.append(
+            pending.add(
                 executor.submit(
                     ndi.map_coordinates,
                     data_t,
@@ -115,8 +128,8 @@ def _apply_serial(
                 )
             )
 
-    for job in jobs:
-        job.result()  # Re-raise any exception from the workers
+        for job in pending:
+            job.result()
     return output
 
 
