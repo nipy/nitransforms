@@ -141,7 +141,7 @@ def test_loadsave(tmp_path, data_path, testdata_path, autofmt, fmt):
     xfm = nitl.load(data_path / "itktflist2.tfm", fmt="itk")
     xfm.reference = ref_file
 
-    fname = tmp_path / ".".join(("transform-mapping", fmt))
+    fname = tmp_path / f"transform-mapping.{fmt}"
     xfm.to_filename(fname, fmt=fmt)
 
     if fmt == "fsl":
@@ -181,7 +181,7 @@ def test_loadsave(tmp_path, data_path, testdata_path, autofmt, fmt):
     ref_file = testdata_path / "someones_anatomy.nii.gz"
     xfm = nitl.load(data_path / "affine-LAS.itk.tfm", fmt="itk")
     xfm.reference = ref_file
-    fname = tmp_path / ".".join(("single-transform", fmt))
+    fname = tmp_path / f"single-transform.{fmt}"
     xfm.to_filename(fname, fmt=fmt)
     if fmt == "fsl":
         assert np.allclose(

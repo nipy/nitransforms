@@ -61,16 +61,16 @@ def test_itk2lta_conversions(
     data_path, testdata_path, tmp_path, filename, moving, reference
 ):
     """Check conversions between formats."""
-    itk = _l.load(data_path / "regressions" / "".join((filename, ".tfm")), fmt="itk")
+    itk = _l.load(data_path / "regressions" / f"{filename}.tfm", fmt="itk")
     itk.reference = testdata_path / reference
     itk.to_filename(tmp_path / "test.lta", fmt="fs", moving=testdata_path / moving)
 
     converted_lta = LTA.from_filename(tmp_path / "test.lta")
     expected_fname = (
-        data_path / "regressions" / "".join((filename, "_type-ras2ras.lta"))
+        data_path / "regressions" / f"{filename}_type-ras2ras.lta"
     )
     if not expected_fname.exists():
-        expected_fname = data_path / "regressions" / "".join((filename, ".lta"))
+        expected_fname = data_path / "regressions" / f"{filename}.lta"
 
     exp_lta = LTA.from_filename(expected_fname)
     assert np.allclose(converted_lta["xforms"][0]["m_L"], exp_lta["xforms"][0]["m_L"])
@@ -132,10 +132,10 @@ def test_fsl2lta_conversions(
 
     converted_lta = LTA.from_filename(tmp_path / "test.lta")
     expected_fname = (
-        data_path / "regressions" / "".join((filename, "_type-ras2ras.lta"))
+        data_path / "regressions" / f"{filename}_type-ras2ras.lta"
     )
     if not expected_fname.exists():
-        expected_fname = data_path / "regressions" / "".join((filename, ".lta"))
+        expected_fname = data_path / "regressions" / f"{filename}.lta"
 
     exp_lta = LTA.from_filename(expected_fname)
     assert np.allclose(

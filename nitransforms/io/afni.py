@@ -31,9 +31,7 @@ class AFNILinearTransform(LinearParameters):
         """Convert to a string directly writeable to file."""
         string = "%s\n" % self
         if banner:
-            string = "\n".join(
-                ("# 3dvolreg matrices (DICOM-to-DICOM, row-by-row):", string)
-            )
+            string = f"# 3dvolreg matrices (DICOM-to-DICOM, row-by-row):\n{string}"
         return string % self
 
     @classmethod
