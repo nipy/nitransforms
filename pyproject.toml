@@ -226,6 +226,7 @@ select = [
   "W",
   "F",
   "FLY",  # f-strings
+  "UP",   # pyupgrade
 ]
 ignore = ["E266", "E231"]
 
