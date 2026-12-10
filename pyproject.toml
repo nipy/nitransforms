@@ -221,7 +221,12 @@ extend-exclude = ["docs/notebooks"]
 
 [tool.ruff.lint]
 preview = true
-select = ["E", "W", "F"]
+select = [
+  "E",
+  "W",
+  "F",
+  "FLY",  # f-strings
+]
 ignore = ["E266", "E231"]
 
 [tool.codespell]
