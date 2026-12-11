@@ -22,7 +22,7 @@ class FSLLinearTransform(LinearParameters):
 
     def __str__(self):
         """Generate a string representation."""
-        lines = [" ".join("%.08f" % col for col in row) for row in self.structarr["parameters"]]
+        lines = [" ".join(f"{col:.8f}" for col in row) for row in self.structarr["parameters"]]
         return "\n".join(lines + [""])
 
     def to_string(self):
@@ -148,8 +148,8 @@ class FSLLinearTransformArray(BaseLinearTransformList):
 
         _xforms = []
         index = 0
-        while os.path.exists("%s.%03d" % (filename, index)):
-            with open("%s.%03d" % (filename, index)) as f:
+        while os.path.exists(fname := f"{filename}.{index:03d}"):
+            with open(fname) as f:
                 string = f.read()
             _xforms.append(cls._inner_type.from_string(string))
             index += 1
@@ -172,8 +172,7 @@ class FSLDisplacementsField(DisplacementsField):
 
         if len(shape) != 4 or shape[-1] not in (2, 3):
             raise TransformFileError(
-                'Displacements field "%s" does not come from FSL.'
-                % imgobj.file_map["image"].filename
+                f'Displacements field "{imgobj.get_filename()}" does not come from FSL.'
             )
 
         field = np.squeeze(np.asanyarray(imgobj.dataobj))

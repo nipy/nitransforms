@@ -50,7 +50,7 @@ class ITKLinearTransform(LinearParameters):
             "Parameters: {}".format(
                 " ".join(
                     [
-                        "%g" % p
+                        f"{p:g}"
                         for p in sa["parameters"][:3, :3].reshape(-1).tolist()
                         + sa["parameters"][:3, 3].tolist()
                     ]
@@ -308,7 +308,7 @@ class ITKLinearTransformArray(BaseLinearTransformList):
 
         string = "\n".join(lines[1:])
         for xfm in string.split("#")[1:]:
-            _self.xforms.append(cls._inner_type.from_string("#%s" % xfm))
+            _self.xforms.append(cls._inner_type.from_string(f"#{xfm}"))
         return _self
 
     @classmethod
@@ -335,8 +335,7 @@ class ITKDisplacementsField(DisplacementsField):
 
         if len(shape) != 5 or shape[-2] != 1 or shape[-1] not in (2, 3):
             raise TransformFileError(
-                'Displacements field "%s" does not come from ITK.'
-                % imgobj.file_map["image"].filename
+                f'Displacements field "{imgobj.get_filename()}" does not come from ITK.'
             )
 
         if hdr.get_intent()[0] != "vector":

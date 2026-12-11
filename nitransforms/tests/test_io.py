@@ -265,9 +265,9 @@ def test_LinearList_common(tmpdir, data_path, sw, image_orientation, get_testdat
     with pytest.raises(FileNotFoundError):
         factory.from_filename(fname)
 
-    tmpdir.join("singlemat.%s" % ext).write("")
+    tmpdir.join(f"singlemat.{ext}").write("")
     with pytest.raises(TransformFileError):
-        factory.from_filename("singlemat.%s" % ext)
+        factory.from_filename(f"singlemat.{ext}")
 
     tflist1.to_filename(fname)
     tflist2 = factory.from_filename(fname)

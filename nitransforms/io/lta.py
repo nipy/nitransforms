@@ -178,9 +178,8 @@ class FSLinearTransform(LinearTransformStruct):
             return
 
         raise NotImplementedError(
-            "Converting {} to {} is not yet available".format(
-                transform_codes.label[current], transform_codes.label[new_type]
-            )
+            f"Converting {transform_codes.label[current]} to "
+            f"{transform_codes.label[new_type]} is not yet available"
         )
 
     def to_ras(self, moving=None, reference=None):

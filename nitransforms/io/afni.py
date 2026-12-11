@@ -25,11 +25,11 @@ class AFNILinearTransform(LinearParameters):
     def __str__(self):
         """Generate a string representation."""
         param = self.structarr["parameters"]
-        return "\t".join(["%g" % p for p in param[:3, :].reshape(-1)])
+        return "\t".join([f"{p:g}" for p in param[:3, :].reshape(-1)])
 
     def to_string(self, banner=True):
         """Convert to a string directly writeable to file."""
-        string = "%s\n" % self
+        string = f"{self}\n"
         if banner:
             string = f"# 3dvolreg matrices (DICOM-to-DICOM, row-by-row):\n{string}"
         return string % self
@@ -195,8 +195,7 @@ class AFNIDisplacementsField(DisplacementsField):
 
         if len(shape) != 5 or shape[-2] != 1 or shape[-1] not in (2, 3):
             raise TransformFileError(
-                'Displacements field "%s" does not come from AFNI.'
-                % imgobj.file_map["image"].filename
+                f'Displacements field "{imgobj.get_filename()}" does not come from AFNI.'
             )
 
         field = np.squeeze(np.asanyarray(imgobj.dataobj))

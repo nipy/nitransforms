@@ -251,7 +251,7 @@ def test_displacements_field2(tmp_path, testdata_path, sw_tool):
     """Check a translation-only field on one or more axes, different image orientations."""
     os.chdir(str(tmp_path))
     img_fname = testdata_path / "tpl-OASIS30ANTs_T1w.nii.gz"
-    xfm_fname = testdata_path / "ds-005_sub-01_from-OASIS_to-T1_warp_{}.nii.gz".format(sw_tool)
+    xfm_fname = testdata_path / f"ds-005_sub-01_from-OASIS_to-T1_warp_{sw_tool}.nii.gz"
 
     xfm = nitnl.load(xfm_fname, fmt=sw_tool)
 

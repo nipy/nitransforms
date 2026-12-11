@@ -84,9 +84,8 @@ class Affine(TransformBase):
 
             if not np.allclose(self._matrix[3, :], (0, 0, 0, 1)):
                 raise ValueError(
-                    """The last row of a homogeneus matrix \
-should be (0, 0, 0, 1), got %s."""
-                    % self._matrix[3, :]
+                    f"""The last row of a homogeneus matrix \
+should be (0, 0, 0, 1), got {self._matrix[3, :]}."""
                 )
 
             # Normalize last row
