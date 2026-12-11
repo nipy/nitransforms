@@ -69,9 +69,7 @@ def test_VG_from_LTA(data_path):
  0.0000   0.0000   0.0000     1.0000""")
     )
 
-    lta_text = "\n".join(
-        (data_path / "bold-to-t1w.lta").read_text().splitlines()[13:21]
-    )
+    lta_text = "\n".join((data_path / "bold-to-t1w.lta").read_text().splitlines()[13:21])
     r2r = VG.from_string(lta_text)
     assert np.allclose(r2r.as_affine(), oracle, rtol=1e-4)
 
@@ -136,9 +134,7 @@ def test_LinearTransformArray(tmpdir, data_path):
     assert len(lta["xforms"]) == lta["nxforms"] == 1
     xform = lta["xforms"][0]
 
-    assert np.allclose(
-        xform["m_L"], np.genfromtxt(test_lta, skip_header=6, skip_footer=20)
-    )
+    assert np.allclose(xform["m_L"], np.genfromtxt(test_lta, skip_header=6, skip_footer=20))
 
     outlta = (tmpdir / "out.lta").strpath
     with open(outlta, "w") as fp:
@@ -389,9 +385,7 @@ def test_afni_oblique(tmpdir, parameters, swapaxes, testdata_path, dir_x, dir_y,
     assert np.sqrt((diff[10:-10, 10:-10, 10:-10] ** 2).mean()) < 0.1
 
     # Check the target grid by 3dWarp and the affine & size interpolated by NiTransforms
-    cmd = (
-        f"3dWarp -verb -deoblique -NN -prefix {tmpdir}/deob.nii.gz {tmpdir}/orig.nii.gz"
-    )
+    cmd = f"3dWarp -verb -deoblique -NN -prefix {tmpdir}/deob.nii.gz {tmpdir}/orig.nii.gz"
     assert check_call([cmd], shell=True) == 0
 
     deobnii = nb.load("deob.nii.gz")

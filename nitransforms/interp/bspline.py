@@ -65,9 +65,7 @@ def grid_bspline_weights(target_grid, ctrl_grid):
     # and are dropped from the result.
     knots = tuple(np.arange(-6, n + 6, dtype="float64") for n in ctrl_shape)
     padded_shape = [n + 8 for n in ctrl_shape]
-    padded = np.ravel_multi_index(
-        np.indices(ctrl_shape).reshape(3, -1) + 4, padded_shape
-    )
+    padded = np.ravel_multi_index(np.indices(ctrl_shape).reshape(3, -1) + 4, padded_shape)
 
     weights = NdBSpline.design_matrix(ijk, knots, 3)
     # design_matrix stops at the last column with a nonzero weight

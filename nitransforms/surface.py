@@ -105,8 +105,7 @@ class SurfaceCoordinateTransform(SurfaceTransformBase):
         dists, matches = s_tree.query(x)
         if not np.allclose(dists, 0):
             raise NotImplementedError(
-                "Mapping on surfaces not implemented for coordinates that"
-                " aren't vertices"
+                "Mapping on surfaces not implemented for coordinates that aren't vertices"
             )
         return dest._coords[matches]
 
@@ -150,19 +149,14 @@ class SurfaceCoordinateTransform(SurfaceTransformBase):
         return filename
 
     @classmethod
-    def from_filename(
-        cls, filename=None, reference_path=None, moving_path=None, fmt=None
-    ):
+    def from_filename(cls, filename=None, reference_path=None, moving_path=None, fmt=None):
         """Load transform from file."""
         if filename is None:
             if reference_path is None or moving_path is None:
                 raise ValueError(
-                    "You must pass either a X5 file or a pair of reference and moving"
-                    " surfaces."
+                    "You must pass either a X5 file or a pair of reference and moving surfaces."
                 )
-            return cls(
-                SurfaceMesh(nb.load(reference_path)), SurfaceMesh(nb.load(moving_path))
-            )
+            return cls(SurfaceMesh(nb.load(reference_path)), SurfaceMesh(nb.load(moving_path)))
 
         if fmt is None:
             try:
@@ -273,9 +267,7 @@ class SurfaceResampler(SurfaceTransformBase):
             else:
                 self.mat = sparse.csr_array(mat)
             # validate shape of the provided matrix
-            if (mat.shape[0] != moving._npoints) or (
-                mat.shape[1] != reference._npoints
-            ):
+            if (mat.shape[0] != moving._npoints) or (mat.shape[1] != reference._npoints):
                 msg = (
                     "Shape of provided mat does not match expectations based on "
                     "dimensions of moving and reference. \n"
@@ -350,15 +342,13 @@ class SurfaceResampler(SurfaceTransformBase):
     @SurfaceTransformBase.reference.setter
     def reference(self, surface):
         raise ValueError(
-            "Don't modify the reference of an existing resampling."
-            "Create a new one instead."
+            "Don't modify the reference of an existing resampling.Create a new one instead."
         )
 
     @SurfaceTransformBase.moving.setter
     def moving(self, surface):
         raise ValueError(
-            "Don't modify the moving of an existing resampling."
-            "Create a new one instead."
+            "Don't modify the moving of an existing resampling.Create a new one instead."
         )
 
     def apply(self, x, inverse=False, normalize="element"):
@@ -467,8 +457,7 @@ class SurfaceResampler(SurfaceTransformBase):
         if filename is None:
             if reference_path is None or moving_path is None:
                 raise ValueError(
-                    "You must pass either a X5 file or a pair of reference and moving"
-                    " surfaces."
+                    "You must pass either a X5 file or a pair of reference and moving surfaces."
                 )
             if interpolation_method is None:
                 interpolation_method = "barycentric"
@@ -510,9 +499,7 @@ class SurfaceResampler(SurfaceTransformBase):
                 xform["Moving"]["Coordinates"], xform["Moving"]["Triangles"]
             )
             interpolation_method = xform.attrs["InterpolationMethod"]
-        return cls(
-            reference, moving, interpolation_method=interpolation_method, mat=mat
-        )
+        return cls(reference, moving, interpolation_method=interpolation_method, mat=mat)
 
 
 def _points_to_triangles(points, triangles):
@@ -622,8 +609,7 @@ f2a2efb914e783add2bf06e0f3715236d3d8550e/src/neuroboros/surface/_barycentric.pyx
     if det == 0:
         if vecs[3, 0] == 0 and vecs[3, 1] == 0 and vecs[3, 2] == 0:
             warnings.warn(
-                "Zero cross product of two edges: "
-                "The three vertices are in the same line."
+                "Zero cross product of two edges: The three vertices are in the same line."
             )
         else:
             print(vecs[3])

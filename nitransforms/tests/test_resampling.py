@@ -62,10 +62,10 @@ def test_apply_singleton_time_dimension():
     ref = nb.Nifti1Image(np.zeros((4, 4, 4)), np.eye(4))
     xfm = nitl.Affine(np.eye(4), reference=ref)
     movednii = apply(xfm, nii)
-    assert movednii.shape == ref.shape + (1, )
+    assert movednii.shape == ref.shape + (1,)
 
     movednii = apply(xfm, nii, reference=ref)
-    assert movednii.shape == ref.shape + (1, )
+    assert movednii.shape == ref.shape + (1,)
 
 
 @pytest.mark.parametrize(
@@ -78,9 +78,7 @@ def test_apply_singleton_time_dimension():
     ],
 )
 @pytest.mark.parametrize("sw_tool", ["itk", "fsl", "afni", "fs"])
-def test_apply_linear_transform(
-    tmpdir, get_testdata, get_testmask, image_orientation, sw_tool
-):
+def test_apply_linear_transform(tmpdir, get_testdata, get_testmask, image_orientation, sw_tool):
     """Check implementation of exporting affines to formats."""
     tmpdir.chdir()
 
@@ -151,17 +149,17 @@ def test_apply_linear_transform(
     sw_moved.set_data_dtype(img.get_data_dtype())
 
     nt_moved = apply(xfm, img, order=0)
-    diff = np.asanyarray(
-        sw_moved.dataobj, dtype=sw_moved.get_data_dtype()
-    ) - np.asanyarray(nt_moved.dataobj, dtype=nt_moved.get_data_dtype())
+    diff = np.asanyarray(sw_moved.dataobj, dtype=sw_moved.get_data_dtype()) - np.asanyarray(
+        nt_moved.dataobj, dtype=nt_moved.get_data_dtype()
+    )
 
     # A certain tolerance is necessary because of resampling at borders
     assert np.sqrt((diff[brainmask] ** 2).mean()) < RMSE_TOL_LINEAR
 
     nt_moved = apply(xfm, "img.nii.gz", order=0)
-    diff = np.asanyarray(
-        sw_moved.dataobj, dtype=sw_moved.get_data_dtype()
-    ) - np.asanyarray(nt_moved.dataobj, dtype=nt_moved.get_data_dtype())
+    diff = np.asanyarray(sw_moved.dataobj, dtype=sw_moved.get_data_dtype()) - np.asanyarray(
+        nt_moved.dataobj, dtype=nt_moved.get_data_dtype()
+    )
     # A certain tolerance is necessary because of resampling at borders
     assert np.sqrt((diff[brainmask] ** 2).mean()) < RMSE_TOL_LINEAR
 
@@ -222,9 +220,7 @@ def test_displacements_field1(
     brainmask = np.asanyarray(nt_moved_mask.dataobj, dtype=bool)
     percent_diff = (sw_moved_mask != brainmask)[5:-5, 5:-5, 5:-5].sum() / brainmask.size
 
-    assert percent_diff < 1e-8, (
-        f"Resampled masks differed by {percent_diff * 100:0.2f}%."
-    )
+    assert percent_diff < 1e-8, f"Resampled masks differed by {percent_diff * 100:0.2f}%."
 
     # Then apply the transform and cross-check with software
     cmd = APPLY_NONLINEAR_CMD[sw_tool](
@@ -243,9 +239,9 @@ def test_displacements_field1(
     nt_moved.set_data_dtype(nii.get_data_dtype())
     nt_moved.to_filename("nt_resampled.nii.gz")
     sw_moved.set_data_dtype(nt_moved.get_data_dtype())
-    diff = np.asanyarray(
-        sw_moved.dataobj, dtype=sw_moved.get_data_dtype()
-    ) - np.asanyarray(nt_moved.dataobj, dtype=nt_moved.get_data_dtype())
+    diff = np.asanyarray(sw_moved.dataobj, dtype=sw_moved.get_data_dtype()) - np.asanyarray(
+        nt_moved.dataobj, dtype=nt_moved.get_data_dtype()
+    )
     # A certain tolerance is necessary because of resampling at borders
     assert np.sqrt((diff[brainmask] ** 2).mean()) < RMSE_TOL_LINEAR
 
@@ -255,9 +251,7 @@ def test_displacements_field2(tmp_path, testdata_path, sw_tool):
     """Check a translation-only field on one or more axes, different image orientations."""
     os.chdir(str(tmp_path))
     img_fname = testdata_path / "tpl-OASIS30ANTs_T1w.nii.gz"
-    xfm_fname = testdata_path / "ds-005_sub-01_from-OASIS_to-T1_warp_{}.nii.gz".format(
-        sw_tool
-    )
+    xfm_fname = testdata_path / "ds-005_sub-01_from-OASIS_to-T1_warp_{}.nii.gz".format(sw_tool)
 
     xfm = nitnl.load(xfm_fname, fmt=sw_tool)
 
@@ -282,9 +276,9 @@ def test_displacements_field2(tmp_path, testdata_path, sw_tool):
     nt_moved = apply(xfm, img_fname, order=0)
     nt_moved.to_filename("nt_resampled.nii.gz")
     sw_moved.set_data_dtype(nt_moved.get_data_dtype())
-    diff = np.asanyarray(
-        sw_moved.dataobj, dtype=sw_moved.get_data_dtype()
-    ) - np.asanyarray(nt_moved.dataobj, dtype=nt_moved.get_data_dtype())
+    diff = np.asanyarray(sw_moved.dataobj, dtype=sw_moved.get_data_dtype()) - np.asanyarray(
+        nt_moved.dataobj, dtype=nt_moved.get_data_dtype()
+    )
     # A certain tolerance is necessary because of resampling at borders
     assert np.sqrt((diff**2).mean()) < RMSE_TOL_LINEAR
 
@@ -293,10 +287,7 @@ def test_apply_transformchain(tmp_path, testdata_path):
     """Check a translation-only field on one or more axes, different image orientations."""
     os.chdir(str(tmp_path))
     img_fname = testdata_path / "T1w_scanner.nii.gz"
-    xfm_fname = (
-        testdata_path
-        / "ds-005_sub-01_from-T1w_to-MNI152NLin2009cAsym_mode-image_xfm.h5"
-    )
+    xfm_fname = testdata_path / "ds-005_sub-01_from-T1w_to-MNI152NLin2009cAsym_mode-image_xfm.h5"
 
     xfm = nitm.load(xfm_fname, fmt="itk")
 
@@ -334,13 +325,9 @@ def test_apply_transformchain(tmp_path, testdata_path):
 
 
 @pytest.mark.parametrize("serialize_4d", [True, False])
-def test_LinearTransformsMapping_apply(
-    tmp_path, data_path, testdata_path, serialize_4d
-):
+def test_LinearTransformsMapping_apply(tmp_path, data_path, testdata_path, serialize_4d):
     """Apply transform mappings."""
-    hmc = nitl.load(
-        data_path / "hmc-itk.tfm", fmt="itk", reference=testdata_path / "sbref.nii.gz"
-    )
+    hmc = nitl.load(data_path / "hmc-itk.tfm", fmt="itk", reference=testdata_path / "sbref.nii.gz")
     assert isinstance(hmc, nitl.LinearTransformsMapping)
 
     # Test-case: realign functional data on to sbref
@@ -423,9 +410,7 @@ def test_apply_3d_transform_4d_data(serialize_4d):
     base = np.zeros((10, 5, 5), dtype=np.float32)
     base[9, 2, 2] = 1
     # Distinguish volumes so a per-volume mix-up would be caught
-    img = nb.Nifti1Image(
-        np.stack([(vol + 1) * base for vol in range(nvols)], axis=-1), np.eye(4)
-    )
+    img = nb.Nifti1Image(np.stack([(vol + 1) * base for vol in range(nvols)], axis=-1), np.eye(4))
     kwargs = {} if serialize_4d else {"serialize_nvols": nvols + 1}
 
     mat = np.eye(4)
@@ -482,9 +467,7 @@ def test_apply_chain_per_volume(serialize_4d):
     base = np.zeros((10, 5, 5), dtype=np.float32)
     base[9, 2, 2] = 1
     # Distinguish volumes so a per-volume mix-up would be caught
-    img = nb.Nifti1Image(
-        np.stack([(vol + 1) * base for vol in range(nvols)], axis=-1), np.eye(4)
-    )
+    img = nb.Nifti1Image(np.stack([(vol + 1) * base for vol in range(nvols)], axis=-1), np.eye(4))
     kwargs = {} if serialize_4d else {"serialize_nvols": nvols + 1}
 
     coreg = nitl.Affine.from_matvec(vec=(1, 0, 0))
@@ -533,9 +516,7 @@ def test_apply_in_running_event_loop():
 @pytest.mark.parametrize("keep_file_open", [True, False])
 @pytest.mark.parametrize("data_dtype", [np.uint16, np.float32])
 @pytest.mark.parametrize("ext", [".nii", ".nii.gz"])
-def test_apply_serial_bounded_memory(
-    tmp_path, ext, data_dtype, keep_file_open, max_concurrent
-):
+def test_apply_serial_bounded_memory(tmp_path, ext, data_dtype, keep_file_open, max_concurrent):
     """Serialized resampling of a file does not read the whole series up front."""
     if ext == ".nii.gz" and data_dtype is np.float32 and not keep_file_open:
         # Each read reopens the file and decompresses it from the start, which

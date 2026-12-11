@@ -118,8 +118,7 @@ def from_filename(fname: str | Path) -> List[X5Transform]:
 
             tg = in_file["TransformGroup"]
             return [
-                _read_x5_group(node)
-                for _, node in sorted(tg.items(), key=lambda kv: int(kv[0]))
+                _read_x5_group(node) for _, node in sorted(tg.items(), key=lambda kv: int(kv[0]))
             ]
     except OSError as err:
         if "file signature not found" in err.args[0]:
@@ -134,12 +133,9 @@ def _read_x5_group(node) -> X5Transform:
         transform=np.asarray(node["Transform"]),
         subtype=node.attrs.get("SubType"),
         representation=node.attrs.get("Representation"),
-        metadata=json.loads(node.attrs["Metadata"])
-        if "Metadata" in node.attrs
-        else None,
+        metadata=json.loads(node.attrs["Metadata"]) if "Metadata" in node.attrs else None,
         dimension_kinds=[
-            k.decode() if isinstance(k, bytes) else k
-            for k in node["DimensionKinds"][()]
+            k.decode() if isinstance(k, bytes) else k for k in node["DimensionKinds"][()]
         ],
         domain=None,
         inverse=np.asarray(node["Inverse"]) if "Inverse" in node else None,

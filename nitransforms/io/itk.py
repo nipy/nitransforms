@@ -66,9 +66,9 @@ class ITKLinearTransform(LinearParameters):
         if str(filename).endswith(".mat"):
             sa = self.structarr
             affine = np.array(
-                np.hstack(
-                    (sa["parameters"][:3, :3].reshape(-1), sa["parameters"][:3, 3])
-                )[..., np.newaxis],
+                np.hstack((sa["parameters"][:3, :3].reshape(-1), sa["parameters"][:3, 3]))[
+                    ..., np.newaxis
+                ],
                 dtype="f8",
             )
             fixed = np.array(sa["offset"][..., np.newaxis], dtype="f4")
@@ -138,9 +138,7 @@ class ITKLinearTransform(LinearParameters):
         tf = cls()
         sa = tf.structarr
 
-        affine = mdict.get(
-            "AffineTransform_double_3_3", mdict.get("AffineTransform_float_3_3")
-        )
+        affine = mdict.get("AffineTransform_double_3_3", mdict.get("AffineTransform_float_3_3"))
 
         if affine is None:
             raise NotImplementedError("Unsupported transform type")
@@ -196,10 +194,8 @@ class ITKLinearTransform(LinearParameters):
             lines = lines[1:]  # Drop banner with version
 
         parameters = np.eye(4, dtype="f4")
-        sa["index"] = int(lines[0][lines[0].index("T"):].split()[1])
-        sa["offset"] = np.genfromtxt(
-            [lines[3].split(":")[-1].encode()], dtype=cls.dtype["offset"]
-        )
+        sa["index"] = int(lines[0][lines[0].index("T") :].split()[1])
+        sa["offset"] = np.genfromtxt([lines[3].split(":")[-1].encode()], dtype=cls.dtype["offset"])
         vals = np.genfromtxt([lines[2].split(":")[-1].encode()], dtype="f4")
         parameters[:3, :3] = vals[:-3].reshape((3, 3))
         parameters[:3, 3] = vals[-3:]
@@ -393,9 +389,7 @@ class ITKCompositeH5:
                 _params = np.asanyarray(xfm[f"{typo_fallback}Parameters"])
                 xfm_list.append(
                     ITKLinearTransform(
-                        parameters=from_matvec(
-                            _params[:-3].reshape(3, 3), _params[-3:]
-                        ),
+                        parameters=from_matvec(_params[:-3].reshape(3, 3), _params[-3:]),
                         offset=np.asanyarray(xfm[f"{typo_fallback}FixedParameters"]),
                     )
                 )
@@ -427,8 +421,6 @@ class ITKCompositeH5:
                 xfm_list.append(Nifti1Image(field.astype("float"), LPS @ affine, hdr))
                 continue
 
-            raise TransformIOError(
-                f"Unsupported transform type {xfm['TransformType'][0]}"
-            )
+            raise TransformIOError(f"Unsupported transform type {xfm['TransformType'][0]}")
 
         return xfm_list

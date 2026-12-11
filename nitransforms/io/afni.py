@@ -87,8 +87,7 @@ class AFNILinearTransform(LinearParameters):
         lines = [
             line
             for line in string.splitlines()
-            if line.strip()
-            and not (line.startswith("#") or "3dvolreg matrices" in line)
+            if line.strip() and not (line.startswith("#") or "3dvolreg matrices" in line)
         ]
 
         if not lines:
@@ -131,16 +130,12 @@ class AFNILinearTransformArray(BaseLinearTransformList):
         """Return a nitransforms' internal RAS matrix."""
 
         pre_rotation = post_rotation = np.eye(4)
-        if reference is not None and _is_oblique(
-            ref_aff := _ensure_image(reference).affine
-        ):
+        if reference is not None and _is_oblique(ref_aff := _ensure_image(reference).affine):
             pre_rotation = _cardinal_rotation(ref_aff, True)
         if moving is not None and _is_oblique(mov_aff := _ensure_image(moving).affine):
             post_rotation = _cardinal_rotation(mov_aff, False)
 
-        return np.stack(
-            [post_rotation @ (xfm.to_ras() @ pre_rotation) for xfm in self.xforms]
-        )
+        return np.stack([post_rotation @ (xfm.to_ras() @ pre_rotation) for xfm in self.xforms])
 
     def to_string(self):
         """Convert to a string directly writeable to file."""
@@ -161,9 +156,7 @@ class AFNILinearTransformArray(BaseLinearTransformList):
 
         pre_rotation = post_rotation = np.eye(4)
 
-        if reference is not None and _is_oblique(
-            ref_aff := _ensure_image(reference).affine
-        ):
+        if reference is not None and _is_oblique(ref_aff := _ensure_image(reference).affine):
             pre_rotation = _cardinal_rotation(ref_aff, False)
         if moving is not None and _is_oblique(mov_aff := _ensure_image(moving).affine):
             post_rotation = _cardinal_rotation(mov_aff, True)
@@ -273,14 +266,7 @@ def _afni_deobliqued_grid(oblique, shape):
 
     # Calculate new shape of deobliqued grid
     corners_ijk = (
-        np.array(
-            [
-                (i, j, k)
-                for k in (0, shape[2])
-                for j in (0, shape[1])
-                for i in (0, shape[0])
-            ]
-        )
+        np.array([(i, j, k) for k in (0, shape[2]) for j in (0, shape[1]) for i in (0, shape[0])])
         - 0.5
     )
     corners_xyz = oblique @ np.hstack((corners_ijk, np.ones((len(corners_ijk), 1)))).T
@@ -346,9 +332,7 @@ def _cardinal_rotation(oblique, real_to_card=True):
 
     """
     card = _dicom_real_to_card(oblique)
-    return (
-        card @ np.linalg.inv(oblique) if real_to_card else oblique @ np.linalg.inv(card)
-    )
+    return card @ np.linalg.inv(oblique) if real_to_card else oblique @ np.linalg.inv(card)
 
 
 def _afni_warpdrive(oblique, forward=True):
@@ -380,9 +364,7 @@ def _afni_header(nii, field="WARPDRIVE_MATVEC_FOR_000000", to_ras=False):
     from lxml import etree
 
     root = etree.fromstring(nii.header.extensions[0].get_content().decode())
-    retval = np.fromstring(
-        root.find(f".//*[@atr_name='{field}']").text, sep="\n", dtype="float32"
-    )
+    retval = np.fromstring(root.find(f".//*[@atr_name='{field}']").text, sep="\n", dtype="float32")
     if retval.size == 12:
         retval = np.vstack((retval.reshape((3, 4)), (0, 0, 0, 1)))
         if to_ras:

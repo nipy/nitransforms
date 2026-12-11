@@ -215,9 +215,7 @@ class TransformChain(TransformBase):
             The indices of the values to extract.
 
         """
-        affines = (
-            self.transforms if indices is None else np.take(self.transforms, indices)
-        )
+        affines = self.transforms if indices is None else np.take(self.transforms, indices)
         affines = [xfm for xfm in affines if not _is_identity(xfm)] or [Affine()]
         retval = affines[0]
         for xfm in affines[1:]:
@@ -231,9 +229,7 @@ class TransformChain(TransformBase):
         retval = []
         if fmt and fmt.upper() == "X5":
             # Get list of X5 nodes and generate transforms
-            xfm_list = [
-                globals()[f"{node.type}_from_x5"]([node]) for node in load_x5(filename)
-            ]
+            xfm_list = [globals()[f"{node.type}_from_x5"]([node]) for node in load_x5(filename)]
             if not xfm_list:
                 raise TransformError("Empty transform group")
 
@@ -246,9 +242,7 @@ class TransformChain(TransformBase):
                     raise TransformError("X5 file contains no TransformChain")
 
                 chain_path = chain_grp[str(x5_chain)][()]
-                chain_path = (
-                    chain_path.decode() if isinstance(chain_path, bytes) else chain_path
-                )
+                chain_path = chain_path.decode() if isinstance(chain_path, bytes) else chain_path
 
             return TransformChain([xfm_list[int(idx)] for idx in chain_path.split("/")])
 
@@ -271,11 +265,7 @@ class TransformChain(TransformBase):
         if fmt.upper() != "X5":
             raise NotImplementedError("Only X5 format is supported for chains")
 
-        existing = (
-            self.from_filename(filename, x5_chain=None)
-            if os.path.exists(filename)
-            else []
-        )
+        existing = self.from_filename(filename, x5_chain=None) if os.path.exists(filename) else []
 
         xfm_chain = []
         new_xfms = []

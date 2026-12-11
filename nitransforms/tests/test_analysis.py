@@ -48,24 +48,30 @@ def simple_mask_img(identity_affine):
 @pytest.fixture
 def translation_transform():
     # Simple translation of (1, 2, 3) mm
-    return nt.linear.Affine(map=np.array([
-        [1, 0, 0, 1],
-        [0, 1, 0, 2],
-        [0, 0, 1, 3],
-        [0, 0, 0, 1],
-    ]))
+    return nt.linear.Affine(
+        map=np.array(
+            [
+                [1, 0, 0, 1],
+                [0, 1, 0, 2],
+                [0, 0, 1, 3],
+                [0, 0, 0, 1],
+            ]
+        )
+    )
 
 
 @pytest.fixture
 def rotation_transform():
     # 90 degree rotation around z axis
     angle = np.pi / 2
-    rot = np.array([
-        [np.cos(angle), -np.sin(angle), 0, 0],
-        [np.sin(angle), np.cos(angle), 0, 0],
-        [0, 0, 1, 0],
-        [0, 0, 0, 1],
-    ])
+    rot = np.array(
+        [
+            [np.cos(angle), -np.sin(angle), 0, 0],
+            [np.sin(angle), np.cos(angle), 0, 0],
+            [0, 0, 1, 0],
+            [0, 0, 0, 1],
+        ]
+    )
     return nt.linear.Affine(map=rot)
 
 
@@ -100,9 +106,7 @@ def test_motion_parameters_creation():
 def test_extract_motion_parameters_invalid_format():
     arr = np.random.rand(5, 6)
     fmt = "unknown_format"
-    with pytest.raises(
-        ValueError, match=re.escape(MOTION_PARAMS_FMT_ERROR_MSG.format(fmt=fmt))
-    ):
+    with pytest.raises(ValueError, match=re.escape(MOTION_PARAMS_FMT_ERROR_MSG.format(fmt=fmt))):
         extract_motion_parameters(arr, fmt=fmt)
 
 
@@ -215,14 +219,26 @@ def test_affine_to_motion_params_misc_data(input_shape, input_type):
 @pytest.mark.parametrize(
     "affine, expected_trans, expected_rot",
     [
-        (np.eye(4) + np.array([[0,0,0,10],[0,0,0,15],[0,0,0,20],[0,0,0,0]]),  # translation only
-         [10, 15, 20], [0, 0, 0]),
-        (np.array([
-            [1, 0, 0, 0],
-            [0, np.cos(np.deg2rad(30)), -np.sin(np.deg2rad(30)), 0],
-            [0, np.sin(np.deg2rad(30)), np.cos(np.deg2rad(30)), 0],
-            [0, 0, 0, 1],  # rotation only
-        ]), [0, 0, 0], [np.deg2rad(30), 0, 0]),  # Only one rot will be close to 30
+        (
+            np.eye(4)
+            + np.array(
+                [[0, 0, 0, 10], [0, 0, 0, 15], [0, 0, 0, 20], [0, 0, 0, 0]]
+            ),  # translation only
+            [10, 15, 20],
+            [0, 0, 0],
+        ),
+        (
+            np.array(
+                [
+                    [1, 0, 0, 0],
+                    [0, np.cos(np.deg2rad(30)), -np.sin(np.deg2rad(30)), 0],
+                    [0, np.sin(np.deg2rad(30)), np.cos(np.deg2rad(30)), 0],
+                    [0, 0, 0, 1],  # rotation only
+                ]
+            ),
+            [0, 0, 0],
+            [np.deg2rad(30), 0, 0],
+        ),  # Only one rot will be close to 30
     ],
 )
 def test_affine_to_motion_params(affine, expected_trans, expected_rot):
@@ -242,18 +258,34 @@ def test_affine_to_motion_params(affine, expected_trans, expected_rot):
     "test_xfm, reference_xfm, expected",
     [
         (nt.linear.Affine(np.eye(4)), None, np.zeros(1)),
-        (nt.linear.Affine(np.array([
-            [1, 0, 0, 1],
-            [0, 1, 0, 2],
-            [0, 0, 1, 3],
-            [0, 0, 0, 1],
-        ])), None, [np.linalg.norm([1, 2, 3])]),
-        (nt.linear.Affine(np.array([
-            [1, 0, 0, 1],
-            [0, 1, 0, 2],
-            [0, 0, 1, 3],
-            [0, 0, 0, 1],
-        ])), nt.linear.Affine(np.eye(4)), [np.linalg.norm([1, 2, 3])]),
+        (
+            nt.linear.Affine(
+                np.array(
+                    [
+                        [1, 0, 0, 1],
+                        [0, 1, 0, 2],
+                        [0, 0, 1, 3],
+                        [0, 0, 0, 1],
+                    ]
+                )
+            ),
+            None,
+            [np.linalg.norm([1, 2, 3])],
+        ),
+        (
+            nt.linear.Affine(
+                np.array(
+                    [
+                        [1, 0, 0, 1],
+                        [0, 1, 0, 2],
+                        [0, 0, 1, 3],
+                        [0, 0, 0, 1],
+                    ]
+                )
+            ),
+            nt.linear.Affine(np.eye(4)),
+            [np.linalg.norm([1, 2, 3])],
+        ),
     ],
 )
 def test_displacements_within_mask(simple_mask_img, test_xfm, reference_xfm, expected):
@@ -272,12 +304,19 @@ def test_compute_fd_from_transform_exceptions():
     "test_xfm, expected",
     [
         (nt.linear.Affine(np.eye(4)), 0),
-        (nt.linear.Affine(np.array([
-            [1, 0, 0, 1],
-            [0, 1, 0, 2],
-            [0, 0, 1, 3],
-            [0, 0, 0, 1],
-        ])), np.linalg.norm([1, 2, 3], ord=1)),  # L1 norm of translation displacement
+        (
+            nt.linear.Affine(
+                np.array(
+                    [
+                        [1, 0, 0, 1],
+                        [0, 1, 0, 2],
+                        [0, 0, 1, 3],
+                        [0, 0, 0, 1],
+                    ]
+                )
+            ),
+            np.linalg.norm([1, 2, 3], ord=1),
+        ),  # L1 norm of translation displacement
     ],
 )
 def test_compute_fd_from_transform(simple_mask_img, test_xfm, expected):
@@ -296,10 +335,12 @@ def test_compute_fd_from_motion_single_vertex_variants():
     radius = 50.0
 
     # One-step motion parameters: [tx, ty, tz, rx, ry, rz] (deg)
-    motion_arr = np.array([
-        [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-        [1.0, -2.0, 0.5, 1.5, -0.5, 0.25],
-    ])
+    motion_arr = np.array(
+        [
+            [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            [1.0, -2.0, 0.5, 1.5, -0.5, 0.25],
+        ]
+    )
 
     # Convert raw array (with rotations in degrees) into MotionParameters
     motion_params = extract_motion_parameters(motion_arr, fmt=MOTION_FORMAT_AFNI)
@@ -321,9 +362,7 @@ def test_compute_fd_from_motion_single_vertex_variants():
     xfm = nt.linear.Affine(M_curr)
 
     img = nb.Nifti1Image(np.zeros((5, 5, 5), dtype=np.float32), np.eye(4))
-    fd_xfm = compute_fd_from_transform(
-        img, xfm, xfm_prev=xfm_prev, radius=radius, n_vertices=1
-    )
+    fd_xfm = compute_fd_from_transform(img, xfm, xfm_prev=xfm_prev, radius=radius, n_vertices=1)
 
     assert np.isclose(fd_xfm, fd_motion, atol=1e-6)
 
@@ -333,13 +372,15 @@ def test_compute_fd_from_motion_single_vertex_variants():
     [
         (np.zeros((5, 6)), 50, np.zeros(5)),  # 5 frames, 3 trans, 3 rot
         (
-            np.array([
-                [0,0,0,0,0,0],
-                [2,0,0,0,0,0],  # 2mm translation in x at frame 1
-                [2,0,0,90,0,0],
-            ]),  # 90deg rotation in x at frame 2
+            np.array(
+                [
+                    [0, 0, 0, 0, 0, 0],
+                    [2, 0, 0, 0, 0, 0],  # 2mm translation in x at frame 1
+                    [2, 0, 0, 90, 0, 0],
+                ]
+            ),  # 90deg rotation in x at frame 2
             50,
-            [0, 2, abs(np.deg2rad(90)) * 50]
+            [0, 2, abs(np.deg2rad(90)) * 50],
         ),  # First frame: 0, Second: translation 2mm, Third: rotation (pi/2)*50
     ],
 )

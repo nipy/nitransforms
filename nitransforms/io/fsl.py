@@ -22,10 +22,7 @@ class FSLLinearTransform(LinearParameters):
 
     def __str__(self):
         """Generate a string representation."""
-        lines = [
-            " ".join("%.08f" % col for col in row)
-            for row in self.structarr["parameters"]
-        ]
+        lines = [" ".join("%.08f" % col for col in row) for row in self.structarr["parameters"]]
         return "\n".join(lines + [""])
 
     def to_string(self):
@@ -36,15 +33,11 @@ class FSLLinearTransform(LinearParameters):
     def from_ras(cls, ras, moving=None, reference=None):
         """Create an FSL affine from a nitransform's RAS+ matrix."""
         if moving is None:
-            warnings.warn(
-                "[Converting FSL to RAS] moving not provided, using reference as moving"
-            )
+            warnings.warn("[Converting FSL to RAS] moving not provided, using reference as moving")
             moving = reference
 
         if reference is None:
-            raise TransformIOError(
-                "Cannot build FSL linear transform without a reference"
-            )
+            raise TransformIOError("Cannot build FSL linear transform without a reference")
 
         reference = _ensure_image(reference)
         moving = _ensure_image(moving)
@@ -73,22 +66,16 @@ class FSLLinearTransform(LinearParameters):
         if not lines or len(lines) < 4:
             raise TransformFileError
 
-        sa["parameters"] = np.genfromtxt(
-            ["\n".join(lines)], dtype=cls.dtype["parameters"]
-        )
+        sa["parameters"] = np.genfromtxt(["\n".join(lines)], dtype=cls.dtype["parameters"])
         return tf
 
     def to_ras(self, moving=None, reference=None):
         """Return a nitransforms internal RAS+ matrix."""
         if reference is None:
-            raise TransformIOError(
-                "Cannot build FSL linear transform without a reference"
-            )
+            raise TransformIOError("Cannot build FSL linear transform without a reference")
 
         if moving is None:
-            warnings.warn(
-                "Converting FSL to RAS: moving image not provided, using reference."
-            )
+            warnings.warn("Converting FSL to RAS: moving image not provided, using reference.")
             moving = reference
 
         reference = _ensure_image(reference)
@@ -118,9 +105,7 @@ class FSLLinearTransformArray(BaseLinearTransformList):
 
     def to_ras(self, moving=None, reference=None):
         """Return a nitransforms' internal RAS matrix."""
-        return np.stack(
-            [xfm.to_ras(moving=moving, reference=reference) for xfm in self.xforms]
-        )
+        return np.stack([xfm.to_ras(moving=moving, reference=reference) for xfm in self.xforms])
 
     def to_string(self):
         """Convert to a string directly writeable to file."""

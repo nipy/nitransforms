@@ -166,7 +166,7 @@ def extract_motion_parameters(
 
 
 def affine_to_motion_params(
-    affine: Affine | LinearTransformsMapping | np.ndarray
+    affine: Affine | LinearTransformsMapping | np.ndarray,
 ) -> MotionParameters:
     """Convert affine transformation(s) into a :class:`MotionParameters`.
 
@@ -321,10 +321,12 @@ def compute_fd_from_motion(
     translations = motion_parameters.translations
     rotations = motion_parameters.rotations
 
-    displacements = np.hstack((
-        np.diff(translations, axis=0, prepend=np.zeros((1, 3))),
-        np.diff(rotations * radius, axis=0, prepend=np.zeros((1, 3)))
-    ))
+    displacements = np.hstack(
+        (
+            np.diff(translations, axis=0, prepend=np.zeros((1, 3))),
+            np.diff(rotations * radius, axis=0, prepend=np.zeros((1, 3))),
+        )
+    )
 
     # FD is the L1 norm (sum of absolute values)
     return np.linalg.norm(displacements, ord=1, axis=1)
@@ -583,9 +585,7 @@ def sample_unit_sphere(n_points: int = 8) -> np.ndarray:
     ValueError: n_points must be 1 or greater
 
     """
-    if isinstance(n_points, (bool, np.bool_)) or not isinstance(
-        n_points, (int, np.integer)
-    ):
+    if isinstance(n_points, (bool, np.bool_)) or not isinstance(n_points, (int, np.integer)):
         raise TypeError("n_points must be a positive integer")
     if n_points < 1:
         raise ValueError("n_points must be 1 or greater")
@@ -601,9 +601,7 @@ def sample_unit_sphere(n_points: int = 8) -> np.ndarray:
     if n_points == 2:
         return np.array([[0.0, 0.0, 1.0], [0.0, 0.0, -1.0]])
     if n_points == 4:  # tetrahedron (4 cube corners with even number of minus signs)
-        X = np.array(
-            [[1.0, 1.0, 1.0], [1.0, -1.0, -1.0], [-1.0, 1.0, -1.0], [-1.0, -1.0, 1.0]]
-        )
+        X = np.array([[1.0, 1.0, 1.0], [1.0, -1.0, -1.0], [-1.0, 1.0, -1.0], [-1.0, -1.0, 1.0]])
         return _normalize(X)
     if n_points == 6:  # octahedron: ±axes
         return np.vstack([np.eye(3), -np.eye(3)]).astype(float)
