@@ -227,6 +227,7 @@ select = [
   "F",
   "FLY",  # f-strings
   "UP",   # pyupgrade
+  "NPY",  # numpy
 ]
 ignore = ["E266", "E231"]
 
