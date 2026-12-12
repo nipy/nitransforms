@@ -293,9 +293,7 @@ class TransformBase:
 
     @property
     def reference(self):
-        """Access a reference space where data will be resampled onto."""
-        if self._reference is None:
-            warnings.warn("Reference space not set")
+        """Access a reference space where data will be resampled onto, or ``None``."""
         return self._reference
 
     @reference.setter
