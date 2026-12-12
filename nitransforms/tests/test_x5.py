@@ -82,8 +82,9 @@ def test_from_filename_invalid(tmp_path):
 @pytest.mark.parametrize("is_deltas", [True, False])
 def test_densefield_x5_roundtrip(tmp_path, is_deltas):
     """Ensure dense field transforms roundtrip via X5."""
+    rng = np.random.default_rng(42)
     ref = nb.Nifti1Image(np.zeros((2, 2, 2), dtype="uint8"), np.eye(4))
-    disp = nb.Nifti1Image(np.random.rand(2, 2, 2, 3).astype("float32"), np.eye(4))
+    disp = nb.Nifti1Image(rng.random(size=(2, 2, 2, 3)).astype("float32"), np.eye(4))
 
     xfm = DenseFieldTransform(disp, is_deltas=is_deltas, reference=ref)
 

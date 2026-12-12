@@ -273,7 +273,7 @@ def test_bspline_map_manual():
     """BSpline interpolation agrees with manual computation."""
     ref = nb.Nifti1Image(np.zeros((5, 5, 5), dtype="uint8"), np.eye(4))
     rng = np.random.RandomState(0)
-    coeff = nb.Nifti1Image(rng.rand(9, 9, 9, 3).astype("float32"), np.eye(4))
+    coeff = nb.Nifti1Image(rng.random(size=(9, 9, 9, 3)).astype("float32"), np.eye(4))
 
     bspline = BSplineFieldTransform(coeff, reference=ref)
 

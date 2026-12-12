@@ -245,8 +245,9 @@ def test_Linear_common(tmpdir, data_path, sw, image_orientation, get_testdata):
 def test_LinearList_common(tmpdir, data_path, sw, image_orientation, get_testdata):
     tmpdir.chdir()
 
-    angles = np.random.uniform(low=-3.14, high=3.14, size=(5, 3))
-    translation = np.random.uniform(low=-5.0, high=5.0, size=(5, 3))
+    rng = np.random.default_rng(42)
+    angles = rng.uniform(low=-3.14, high=3.14, size=(5, 3))
+    translation = rng.uniform(low=-5.0, high=5.0, size=(5, 3))
     mats = [from_matvec(euler2mat(*a), t) for a, t in zip(angles, translation)]
 
     ext = ""

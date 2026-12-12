@@ -101,7 +101,8 @@ def test_ITKLinearTransformArray(tmpdir, data_path):
         copytext = f.read()
     assert text == copytext
 
-    itklist = ITKLinearTransformArray(xforms=[np.random.normal(size=(4, 4)) for _ in range(4)])
+    rng = np.random.default_rng(RNG_SEED)
+    itklist = ITKLinearTransformArray(xforms=[rng.normal(size=(4, 4)) for _ in range(4)])
 
     assert itklist["nxforms"] == 4
     assert itklist["xforms"][1].structarr["index"] == 1

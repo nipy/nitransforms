@@ -104,7 +104,8 @@ def test_motion_parameters_creation():
 
 
 def test_extract_motion_parameters_invalid_format():
-    arr = np.random.rand(5, 6)
+    rng = np.random.default_rng(17)
+    arr = rng.random((5, 6))
     fmt = "unknown_format"
     with pytest.raises(ValueError, match=re.escape(MOTION_PARAMS_FMT_ERROR_MSG.format(fmt=fmt))):
         extract_motion_parameters(arr, fmt=fmt)
@@ -132,7 +133,8 @@ def test_extract_motion_parameters_shape_validation(invalid_arr):
     ],
 )
 def test_extract_motion_parameters_fmt(fmt, expected_conversion):
-    arr = np.random.rand(10, 6)
+    rng = np.random.default_rng(17)
+    arr = rng.random(size=(10, 6))
     translations_expected = arr[:, :3]
     rotations_raw = arr[:, 3:]
 
@@ -165,8 +167,9 @@ def test_motion_params_to_affine_type_error():
 @pytest.mark.parametrize("num_frames", [1, 5])
 def test_affine_motion_params_roundtrip(num_frames):
     # Create valid synthetic translations and pure rotations via euler angles
-    translations = np.random.uniform(-5.0, 5.0, size=(num_frames, 3))
-    rotations = np.random.uniform(-0.1, 0.1, size=(num_frames, 3))  # small angles
+    rng = np.random.default_rng(17)
+    translations = rng.uniform(-5.0, 5.0, size=(num_frames, 3))
+    rotations = rng.uniform(-0.1, 0.1, size=(num_frames, 3))  # small angles
 
     original_params = MotionParameters(translations=translations, rotations=rotations)
 
