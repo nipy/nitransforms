@@ -26,19 +26,19 @@ jobs:
 
       - restore_cache:
           keys:
-            - data-v3-{{ .Branch }}-
-            - data-v3-master-
-            - data-v3-
+            - data-v0-{{ .Branch }}-
+            - data-v0-master-
+            - data-v0-
       - run:
           name: Install test data from GIN
           command: |
               mkdir -p /tmp/data
               cd /tmp/data
-              datalad install -r https://gin.g-node.org/oesteban/nitransforms-tests
+              datalad install -r https://github.com/nipreps-data/nitransforms-tests
               datalad update --merge -d ./nitransforms-tests/
               datalad get -r -d ./nitransforms-tests/ *
       - save_cache:
-          key: data-v3-{{ .Branch }}-{{ .BuildNum }}
+          key: data-v0-{{ .Branch }}-{{ .BuildNum }}
           paths:
             - /tmp/data
 
