@@ -73,9 +73,7 @@ class DenseFieldTransform(TransformBase):
             field = _ensure_image(field)
             # Extract data if nibabel object otherwise assume numpy array
             _data = np.squeeze(
-                np.asanyarray(field.dataobj)
-                if hasattr(field, "dataobj")
-                else field.copy()
+                np.asanyarray(field.dataobj) if hasattr(field, "dataobj") else field.copy()
             )
 
         try:
@@ -183,9 +181,7 @@ class DenseFieldTransform(TransformBase):
 
         ijk = self.reference.index(np.array(x, dtype="float32"))
         # Points up to the outermost voxel centers, with the tolerance of the grid check
-        inside = np.all(
-            (ijk > -1e-3) & (ijk < np.array(self.reference.shape) - 1 + 1e-3), axis=1
-        )
+        inside = np.all((ijk > -1e-3) & (ijk < np.array(self.reference.shape) - 1 + 1e-3), axis=1)
         indexes = np.round(ijk).astype("int")
         ongrid = np.where(inside & (np.linalg.norm(ijk - indexes, axis=1) < 1e-3))[0]
 
@@ -252,9 +248,7 @@ class DenseFieldTransform(TransformBase):
         True
 
         """
-        retval = b.map(self._field.reshape((-1, self._field.shape[-1]))).reshape(
-            self._field.shape
-        )
+        retval = b.map(self._field.reshape((-1, self._field.shape[-1]))).reshape(self._field.shape)
         return DenseFieldTransform(retval, is_deltas=False, reference=self.reference)
 
     def __eq__(self, other):
@@ -303,9 +297,7 @@ class DenseFieldTransform(TransformBase):
             from nitransforms.io.fsl import FSLDisplacementsField as FieldIOType
 
         else:
-            raise NotImplementedError(
-                f"Dense field of type '{fmt}' cannot be converted."
-            )
+            raise NotImplementedError(f"Dense field of type '{fmt}' cannot be converted.")
 
         FieldIOType.to_image(field).to_filename(filename)
 
@@ -375,8 +367,7 @@ class BSplineFieldTransform(TransformBase):
         pad = order + 1
         self._spline = NdBSpline(
             tuple(
-                np.arange(-pad, n + pad + order + 1) - (order + 1) / 2
-                for n in self._knots.shape
+                np.arange(-pad, n + pad + order + 1) - (order + 1) / 2 for n in self._knots.shape
             ),
             np.pad(self._coeffs, [(pad, pad)] * self._knots.ndim + [(0, 0)]),
             order,
@@ -444,17 +435,13 @@ class BSplineFieldTransform(TransformBase):
 
     def to_field(self, reference=None, dtype="float32"):
         """Generate a displacements deformation field from this B-Spline field."""
-        _ref = (
-            self.reference if reference is None else ImageGrid(_ensure_image(reference))
-        )
+        _ref = self.reference if reference is None else ImageGrid(_ensure_image(reference))
         if _ref is None:
             raise TransformError("A reference must be defined")
 
         field = self._spline(self._knots.index(_ref.ndcoords))
 
-        return DenseFieldTransform(
-            field.astype(dtype).reshape(*_ref.shape, -1), reference=_ref
-        )
+        return DenseFieldTransform(field.astype(dtype).reshape(*_ref.shape, -1), reference=_ref)
 
     def to_x5(self, metadata=None):
         """Return an :class:`~nitransforms.io.x5.X5Transform` representation."""
@@ -522,9 +509,7 @@ def from_x5(x5_list, x5_position=0):
 
     x5_xfm = x5_list[x5_position]
 
-    Transform = (
-        BSplineFieldTransform if x5_xfm.subtype == "bspline" else DenseFieldTransform
-    )
+    Transform = BSplineFieldTransform if x5_xfm.subtype == "bspline" else DenseFieldTransform
     Domain = namedtuple("Domain", "affine shape")
     reference = Domain(x5_xfm.domain.mapping, x5_xfm.domain.size)
     xfm_params = (

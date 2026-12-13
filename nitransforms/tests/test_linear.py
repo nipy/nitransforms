@@ -79,9 +79,7 @@ def test_loadsave_itk(tmp_path, data_path, testdata_path):
 
     single_xfm = nitl.load(data_path / "affine-LAS.itk.tfm", fmt="itk")
     assert isinstance(single_xfm, nitl.Affine)
-    assert single_xfm == nitl.Affine.from_filename(
-        data_path / "affine-LAS.itk.tfm", fmt="itk"
-    )
+    assert single_xfm == nitl.Affine.from_filename(data_path / "affine-LAS.itk.tfm", fmt="itk")
 
 
 def test_mapping_chain(data_path):
@@ -141,7 +139,7 @@ def test_loadsave(tmp_path, data_path, testdata_path, autofmt, fmt):
     xfm = nitl.load(data_path / "itktflist2.tfm", fmt="itk")
     xfm.reference = ref_file
 
-    fname = tmp_path / ".".join(("transform-mapping", fmt))
+    fname = tmp_path / f"transform-mapping.{fmt}"
     xfm.to_filename(fname, fmt=fmt)
 
     if fmt == "fsl":
@@ -158,9 +156,7 @@ def test_loadsave(tmp_path, data_path, testdata_path, autofmt, fmt):
 
         assert np.allclose(
             xfm.matrix,
-            nitl.load(
-                fname, fmt=supplied_fmt, reference=ref_file, moving=ref_file
-            ).matrix,
+            nitl.load(fname, fmt=supplied_fmt, reference=ref_file, moving=ref_file).matrix,
         )
     else:
         assert xfm == nitl.load(fname, fmt=supplied_fmt, reference=ref_file)
@@ -170,9 +166,7 @@ def test_loadsave(tmp_path, data_path, testdata_path, autofmt, fmt):
     if fmt == "fsl":
         assert np.allclose(
             xfm.matrix,
-            nitl.load(
-                fname, fmt=supplied_fmt, reference=ref_file, moving=ref_file
-            ).matrix,
+            nitl.load(fname, fmt=supplied_fmt, reference=ref_file, moving=ref_file).matrix,
             rtol=1e-2,  # FSL incurs into large errors due to rounding
         )
     else:
@@ -181,14 +175,12 @@ def test_loadsave(tmp_path, data_path, testdata_path, autofmt, fmt):
     ref_file = testdata_path / "someones_anatomy.nii.gz"
     xfm = nitl.load(data_path / "affine-LAS.itk.tfm", fmt="itk")
     xfm.reference = ref_file
-    fname = tmp_path / ".".join(("single-transform", fmt))
+    fname = tmp_path / f"single-transform.{fmt}"
     xfm.to_filename(fname, fmt=fmt)
     if fmt == "fsl":
         assert np.allclose(
             xfm.matrix,
-            nitl.load(
-                fname, fmt=supplied_fmt, reference=ref_file, moving=ref_file
-            ).matrix,
+            nitl.load(fname, fmt=supplied_fmt, reference=ref_file, moving=ref_file).matrix,
             rtol=1e-2,  # FSL incurs into large errors due to rounding
         )
     else:
@@ -198,9 +190,7 @@ def test_loadsave(tmp_path, data_path, testdata_path, autofmt, fmt):
     if fmt == "fsl":
         assert np.allclose(
             xfm.matrix,
-            nitl.load(
-                fname, fmt=supplied_fmt, reference=ref_file, moving=ref_file
-            ).matrix,
+            nitl.load(fname, fmt=supplied_fmt, reference=ref_file, moving=ref_file).matrix,
             rtol=1e-2,  # FSL incurs into large errors due to rounding
         )
     else:
@@ -252,9 +242,7 @@ def test_linear_to_x5(tmpdir, store_inverse):
 
     # Test base operations
     aff = nitl.Affine()
-    node = aff.to_x5(
-        metadata={"GeneratedBy": "FreeSurfer 8"}, store_inverse=store_inverse
-    )
+    node = aff.to_x5(metadata={"GeneratedBy": "FreeSurfer 8"}, store_inverse=store_inverse)
     assert node.type == "linear"
     assert node.subtype == "affine"
     assert node.representation == "matrix"
@@ -293,9 +281,7 @@ def test_mapping_to_x5(tmp_path, store_inverse):
         np.array([[1, 0, 0, 1], [0, 1, 0, 2], [0, 0, 1, 3], [0, 0, 0, 1]]),
     ]
     mapping = nitl.LinearTransformsMapping(mats)
-    node = mapping.to_x5(
-        metadata={"GeneratedBy": "FreeSurfer 8"}, store_inverse=store_inverse
-    )
+    node = mapping.to_x5(metadata={"GeneratedBy": "FreeSurfer 8"}, store_inverse=store_inverse)
     assert node.array_length == 2
     assert node.transform.shape == (2, 4, 4)
 

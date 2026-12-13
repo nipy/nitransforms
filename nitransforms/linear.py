@@ -84,9 +84,8 @@ class Affine(TransformBase):
 
             if not np.allclose(self._matrix[3, :], (0, 0, 0, 1)):
                 raise ValueError(
-                    """The last row of a homogeneus matrix \
-should be (0, 0, 0, 1), got %s."""
-                    % self._matrix[3, :]
+                    f"""The last row of a homogeneus matrix \
+should be (0, 0, 0, 1), got {self._matrix[3, :]}."""
                 )
 
             # Normalize last row
@@ -187,27 +186,19 @@ should be (0, 0, 0, 1), got %s."""
         return self._matrix.ndim + 1
 
     @classmethod
-    def from_filename(
-        cls, filename, fmt=None, reference=None, moving=None, x5_position=0
-    ):
+    def from_filename(cls, filename, fmt=None, reference=None, moving=None, x5_position=0):
         """Create an affine from a transform file."""
 
         if fmt and fmt.upper() == "X5":
-            return from_x5(
-                load_x5(filename), reference=reference, x5_position=x5_position
-            )
+            return from_x5(load_x5(filename), reference=reference, x5_position=x5_position)
 
         fmtlist = [fmt] if fmt is not None else ("itk", "lta", "afni", "fsl")
 
         if fmt is not None and not Path(filename).exists():
             if fmt != "fsl":
-                raise FileNotFoundError(
-                    f"[Errno 2] No such file or directory: '{filename}'"
-                )
+                raise FileNotFoundError(f"[Errno 2] No such file or directory: '{filename}'")
             elif not Path(f"{filename}.000").exists():
-                raise FileNotFoundError(
-                    f"[Errno 2] No such file or directory: '{filename}[.000]'"
-                )
+                raise FileNotFoundError(f"[Errno 2] No such file or directory: '{filename}[.000]'")
 
         is_array = cls != Affine
         errors = []
@@ -217,9 +208,9 @@ should be (0, 0, 0, 1), got %s."""
                 cls = Affine
 
             try:
-                struct = get_linear_factory(
-                    potential_fmt, is_array=is_array
-                ).from_filename(filename)
+                struct = get_linear_factory(potential_fmt, is_array=is_array).from_filename(
+                    filename
+                )
             except (TransformFileError, FileNotFoundError) as err:
                 errors.append((potential_fmt, err))
                 continue
@@ -286,9 +277,7 @@ should be (0, 0, 0, 1), got %s."""
         if fmt.upper() == "X5":
             return save_x5(filename, [self.to_x5(store_inverse=x5_inverse)])
 
-        writer = get_linear_factory(
-            fmt, is_array=isinstance(self, LinearTransformsMapping)
-        )
+        writer = get_linear_factory(fmt, is_array=isinstance(self, LinearTransformsMapping))
 
         if fmt.lower() in ("itk", "ants", "elastix"):
             writer.from_ras(self.matrix).to_filename(filename)
@@ -363,10 +352,7 @@ class LinearTransformsMapping(Affine):
         super().__init__(reference=reference)
 
         self._matrix = np.stack(
-            [
-                (xfm if isinstance(xfm, Affine) else Affine(xfm)).matrix
-                for xfm in transforms
-            ],
+            [(xfm if isinstance(xfm, Affine) else Affine(xfm)).matrix for xfm in transforms],
             axis=0,
         )
         self._inverse = np.linalg.inv(self._matrix)

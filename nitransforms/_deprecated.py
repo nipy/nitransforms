@@ -18,6 +18,4 @@ try:
 except ModuleNotFoundError:
     __version__ = "0+unknown"
 
-deprecate_with_version = Deprecator(
-    partial(cmp_pkg_version, pkg_version_str=__version__)
-)
+deprecate_with_version = Deprecator(partial(cmp_pkg_version, pkg_version_str=__version__))

@@ -18,7 +18,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, Optional, Sequence, List
+from typing import Any
+from collections.abc import Sequence
 
 import json
 import h5py
@@ -34,9 +35,9 @@ class X5Domain:
     """Whether sampling locations in the manifold are located regularly."""
     size: Sequence[int]
     """The number of sampling locations per dimension (or total if not a grid)."""
-    mapping: Optional[np.ndarray]
+    mapping: np.ndarray | None
     """A mapping to go from samples (pixel/voxel coordinates, indices) to space coordinates."""
-    coordinates: Optional[str] = None
+    coordinates: str | None = None
     """Indexing type of the Mapping field (for example, "cartesian", "spherical" or "index")."""
 
 
@@ -48,32 +49,32 @@ class X5Transform:
     """A REQUIRED unicode string with possible values: "linear", "nonlinear", "composite"."""
     transform: np.ndarray
     """A REQUIRED array of parameters (e.g., affine matrix, or dense displacements field)."""
-    subtype: Optional[str] = None
+    subtype: str | None = None
     """An OPTIONAL extension of type to drive the interpretation of AdditionalParameters."""
-    representation: Optional[str] = None
+    representation: str | None = None
     """
     A string specifying the transform representation or model, REQUIRED only for nonlinear Type.
     """
-    metadata: Optional[Dict[str, Any]] = None
+    metadata: dict[str, Any] | None = None
     """An OPTIONAL string (JSON) to embed metadata."""
-    dimension_kinds: Optional[Sequence[str]] = None
+    dimension_kinds: Sequence[str] | None = None
     """Identifies what "kind" of information is represented by the samples along each axis."""
-    domain: Optional[X5Domain] = None
+    domain: X5Domain | None = None
     """
     A dataset specifying the reference manifold for the transform (either
     a regularly gridded 3D space or a surface/sphere).
     REQUIRED for nonlinear Type, RECOMMENDED for linear Type.
     """
-    inverse: Optional[np.ndarray] = None
+    inverse: np.ndarray | None = None
     """Placeholder to pre-calculated inverses."""
-    jacobian: Optional[np.ndarray] = None
+    jacobian: np.ndarray | None = None
     """
     A RECOMMENDED data array to keep cached the determinant of Jacobian of the transform
     in case tools have calculated it.
     For parametric models it is generally possible to obtain it analytically, so this dataset
     could not be as useful in that case.
     """
-    additional_parameters: Optional[np.ndarray] = None
+    additional_parameters: np.ndarray | None = None
     """
     An OPTIONAL field to store additional parameters, depending on the SubType of the
     transform.
@@ -82,7 +83,7 @@ class X5Transform:
     """Undocumented field in the draft to enable a single transform group for 4D transforms."""
 
 
-def to_filename(fname: str | Path, x5_list: List[X5Transform]):
+def to_filename(fname: str | Path, x5_list: list[X5Transform]):
     """
     Write a list of :class:`X5Transform` objects to an X5 HDF5 file.
 
@@ -109,7 +110,7 @@ def to_filename(fname: str | Path, x5_list: List[X5Transform]):
     return fname
 
 
-def from_filename(fname: str | Path) -> List[X5Transform]:
+def from_filename(fname: str | Path) -> list[X5Transform]:
     """Read a list of :class:`X5Transform` objects from an X5 HDF5 file."""
     try:
         with h5py.File(str(fname), "r") as in_file:
@@ -118,8 +119,7 @@ def from_filename(fname: str | Path) -> List[X5Transform]:
 
             tg = in_file["TransformGroup"]
             return [
-                _read_x5_group(node)
-                for _, node in sorted(tg.items(), key=lambda kv: int(kv[0]))
+                _read_x5_group(node) for _, node in sorted(tg.items(), key=lambda kv: int(kv[0]))
             ]
     except OSError as err:
         if "file signature not found" in err.args[0]:
@@ -134,12 +134,9 @@ def _read_x5_group(node) -> X5Transform:
         transform=np.asarray(node["Transform"]),
         subtype=node.attrs.get("SubType"),
         representation=node.attrs.get("Representation"),
-        metadata=json.loads(node.attrs["Metadata"])
-        if "Metadata" in node.attrs
-        else None,
+        metadata=json.loads(node.attrs["Metadata"]) if "Metadata" in node.attrs else None,
         dimension_kinds=[
-            k.decode() if isinstance(k, bytes) else k
-            for k in node["DimensionKinds"][()]
+            k.decode() if isinstance(k, bytes) else k for k in node["DimensionKinds"][()]
         ],
         domain=None,
         inverse=np.asarray(node["Inverse"]) if "Inverse" in node else None,

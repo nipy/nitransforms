@@ -45,9 +45,7 @@ def get_points(reference_nii, ongrid, npoints=5000, rng=None):
     subsample = rng.choice(grid_ijk.shape[0], npoints)
     points_ijk = grid_ijk.copy() if ongrid else grid_ijk[subsample]
     coords_xyz = (
-        grid_xyz
-        if ongrid
-        else reference.ras(points_ijk) + rng.normal(size=points_ijk.shape)
+        grid_xyz if ongrid else reference.ras(points_ijk) + rng.normal(size=points_ijk.shape)
     )
 
     return coords_xyz, points_ijk, grid_xyz, shape, ref_affine, reference, subsample

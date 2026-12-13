@@ -24,9 +24,7 @@ def test_collapse_affines(tmp_path, data_path, ext0, ext1, ext2):
     chain = TransformChain(
         [
             Affine.from_filename(
-                data_path
-                / "regressions"
-                / f"from-fsnative_to-scanner_mode-image.{ext0}",
+                data_path / "regressions" / f"from-fsnative_to-scanner_mode-image.{ext0}",
                 fmt=f"{FMT[ext0]}",
             ),
             Affine.from_filename(
@@ -122,9 +120,7 @@ def test_add_chain_flattens():
 
 def test_chain_from_list_with_chain():
     """Build a chain from a list that holds a chain."""
-    inner = TransformChain(
-        [Affine.from_matvec(vec=(0, 2, 0)), Affine.from_matvec(vec=(0, 0, 3))]
-    )
+    inner = TransformChain([Affine.from_matvec(vec=(0, 2, 0)), Affine.from_matvec(vec=(0, 0, 3))])
     chain = TransformChain([Affine.from_matvec(vec=(1, 0, 0)), inner])
 
     assert len(chain) == 3

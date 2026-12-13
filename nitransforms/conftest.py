@@ -65,9 +65,7 @@ def _reorient(path):
     newaff = imgaff.copy()
     newaff[0, 0] *= -1.0
     newaff[0, 3] = imgaff.dot(np.hstack((np.array(img.shape[:3]) - 1, 1.0)))[0]
-    _data["LAS"] = nb.Nifti1Image(
-        np.flip(np.asanyarray(img.dataobj), 0), newaff, img.header
-    )
+    _data["LAS"] = nb.Nifti1Image(np.flip(np.asanyarray(img.dataobj), 0), newaff, img.header)
     _data["LAS"].set_data_dtype(img.get_data_dtype())
     newaff = imgaff.copy()
     newaff[0, 0] *= -1.0
@@ -77,9 +75,7 @@ def _reorient(path):
         np.flip(np.flip(np.asanyarray(img.dataobj), 0), 1), newaff, img.header
     )
     _data["LPS"].set_data_dtype(img.get_data_dtype())
-    A = nb.volumeutils.shape_zoom_affine(
-        img.shape, img.header.get_zooms(), x_flip=False
-    )
+    A = nb.volumeutils.shape_zoom_affine(img.shape, img.header.get_zooms(), x_flip=False)
     R = nb.affines.from_matvec(nb.eulerangles.euler2mat(x=0.09, y=0.001, z=0.001))
     newaff = R.dot(A)
     oblique_img = nb.Nifti1Image(np.asanyarray(img.dataobj), newaff, img.header)

@@ -63,9 +63,7 @@ def get_parser():
     """
     )
 
-    parser = ArgumentParser(
-        description=desc, formatter_class=RawDescriptionHelpFormatter
-    )
+    parser = ArgumentParser(description=desc, formatter_class=RawDescriptionHelpFormatter)
     subparsers = parser.add_subparsers(dest="command")
 
     def _add_subparser(name, description):

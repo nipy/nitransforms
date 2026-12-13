@@ -12,7 +12,6 @@ from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from os import cpu_count
 from contextlib import suppress
 from pathlib import Path
-from typing import Union
 
 import numpy as np
 from nibabel.loadsave import load as _nbload
@@ -135,8 +134,8 @@ def _apply_serial(
 
 def apply(
     transform: TransformBase,
-    spatialimage: Union[str, Path, SpatialImage],
-    reference: Union[str, Path, SpatialImage] = None,
+    spatialimage: str | Path | SpatialImage,
+    reference: str | Path | SpatialImage = None,
     order: int = 3,
     mode: str = "constant",
     cval: float = 0.0,
@@ -145,7 +144,7 @@ def apply(
     dtype_width: int = 8,
     serialize_nvols: int = SERIALIZE_VOLUME_WINDOW_WIDTH,
     max_concurrent: int = min(cpu_count(), 12),
-) -> Union[SpatialImage, np.ndarray]:
+) -> SpatialImage | np.ndarray:
     """
     Apply a transformation to an image, resampling on the reference spatial object.
 
@@ -206,11 +205,7 @@ def apply(
     if reference is not None and isinstance(reference, (str, Path)):
         reference = _nbload(str(reference))
 
-    _ref = (
-        transform.reference
-        if reference is None
-        else SpatialReference.factory(reference)
-    )
+    _ref = transform.reference if reference is None else SpatialReference.factory(reference)
 
     if _ref is None:
         raise TransformError("Cannot apply transform without reference")
@@ -230,13 +225,9 @@ def apply(
     xfm_nvols = _nvols(transform)
 
     if data_nvols != xfm_nvols and min(data_nvols, xfm_nvols) > 1:
-        raise ValueError(
-            "The fourth dimension of the data does not match the transform's shape."
-        )
+        raise ValueError("The fourth dimension of the data does not match the transform's shape.")
 
-    serialize_nvols = (
-        serialize_nvols if serialize_nvols and serialize_nvols > 1 else np.inf
-    )
+    serialize_nvols = serialize_nvols if serialize_nvols and serialize_nvols > 1 else np.inf
     n_resamplings = max(data_nvols, xfm_nvols)
     serialize_4d = n_resamplings >= serialize_nvols
 
@@ -244,9 +235,7 @@ def apply(
     ref_ndcoords = _ref.ndcoords
 
     targets = (
-        ImageGrid(spatialimage).index(
-            _as_homogeneous(transform.map(ref_ndcoords), dim=_ref.ndim)
-        )
+        ImageGrid(spatialimage).index(_as_homogeneous(transform.map(ref_ndcoords), dim=_ref.ndim))
         if targets is None
         else targets
     )
@@ -258,17 +247,11 @@ def apply(
         targets = np.moveaxis(targets, -1, 1)
 
     if serialize_4d:
-        data = (
-            np.asanyarray(spatialimage.dataobj, dtype=input_dtype)
-            if data_nvols == 1
-            else None
-        )
+        data = np.asanyarray(spatialimage.dataobj, dtype=input_dtype) if data_nvols == 1 else None
 
         # Order F ensures individual volumes are contiguous in memory
         # Also matches NIfTI, making final save more efficient
-        resampled = np.zeros(
-            (len(ref_ndcoords), n_resamplings), dtype=input_dtype, order="F"
-        )
+        resampled = np.zeros((len(ref_ndcoords), n_resamplings), dtype=input_dtype, order="F")
 
         resampled = _apply_serial(
             data,
@@ -318,18 +301,12 @@ def apply(
         )
 
     if isinstance(_ref, ImageGrid):  # If reference is grid, reshape
-        hdr = (
-            _ref.header.copy()
-            if _ref.header is not None
-            else spatialimage.header.__class__()
-        )
+        hdr = _ref.header.copy() if _ref.header is not None else spatialimage.header.__class__()
         hdr.set_data_dtype(output_dtype or spatialimage.header.get_data_dtype())
 
         if serialize_4d:
             resampled = resampled.reshape(
-                _ref.shape
-                if n_resamplings == 1
-                else _ref.shape + (resampled.shape[-1],)
+                _ref.shape if n_resamplings == 1 else _ref.shape + (resampled.shape[-1],)
             )
         else:
             resampled = resampled.reshape((-1, *_ref.shape))
@@ -338,7 +315,8 @@ def apply(
                 resampled = np.squeeze(resampled, axis=3)
 
         moved = spatialimage.__class__(
-            resampled[..., None] if singleton_4d else resampled, _ref.affine, hdr)
+            resampled[..., None] if singleton_4d else resampled, _ref.affine, hdr
+        )
         return moved
 
     output_dtype = output_dtype or input_dtype

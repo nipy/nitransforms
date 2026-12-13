@@ -56,9 +56,7 @@ class SampledSpatialData:
         if hasattr(dataset, "numDA"):  # Looks like a Gifti file
             _das = dataset.get_arrays_from_intent(INTENT_CODES["pointset"])
             if not _das:
-                raise TypeError(
-                    "Input Gifti file does not contain reference coordinates."
-                )
+                raise TypeError("Input Gifti file does not contain reference coordinates.")
             self._coords = np.vstack([da.data for da in _das])
             self._npoints, self._ndim = self._coords.shape
             return
@@ -112,9 +110,7 @@ class SurfaceMesh(SampledSpatialData):
         if hasattr(dataset, "numDA"):  # Looks like a Gifti file
             _das = dataset.get_arrays_from_intent(INTENT_CODES["pointset"])
             if not _das:
-                raise TypeError(
-                    "Input Gifti file does not contain reference coordinates."
-                )
+                raise TypeError("Input Gifti file does not contain reference coordinates.")
             self._coords = np.vstack([da.data for da in _das])
             _tris = dataset.get_arrays_from_intent(INTENT_CODES["triangle"])
             self._triangles = np.vstack([da.data for da in _tris])
@@ -202,9 +198,7 @@ class ImageGrid(SampledSpatialData):
     def ndindex(self):
         """List the indexes corresponding to the space grid."""
         if self._ndindex is None:
-            indexes = np.mgrid[
-                0:self._shape[0], 0:self._shape[1], 0:self._shape[2]
-            ]
+            indexes = np.mgrid[0 : self._shape[0], 0 : self._shape[1], 0 : self._shape[2]]
             self._ndindex = indexes.reshape((indexes.shape[0], -1)).T
         return self._ndindex.copy()  # Return copies to disallow alteration
 
@@ -232,8 +226,7 @@ class ImageGrid(SampledSpatialData):
     def __eq__(self, other):
         """Overload equals operator."""
         return (
-            np.allclose(self.affine, other.affine, rtol=EQUALITY_TOL)
-            and self.shape == other.shape
+            np.allclose(self.affine, other.affine, rtol=EQUALITY_TOL) and self.shape == other.shape
         )
 
     def __ne__(self, other):

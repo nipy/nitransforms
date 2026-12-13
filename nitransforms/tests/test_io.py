@@ -69,9 +69,7 @@ def test_VG_from_LTA(data_path):
  0.0000   0.0000   0.0000     1.0000""")
     )
 
-    lta_text = "\n".join(
-        (data_path / "bold-to-t1w.lta").read_text().splitlines()[13:21]
-    )
+    lta_text = "\n".join((data_path / "bold-to-t1w.lta").read_text().splitlines()[13:21])
     r2r = VG.from_string(lta_text)
     assert np.allclose(r2r.as_affine(), oracle, rtol=1e-4)
 
@@ -136,9 +134,7 @@ def test_LinearTransformArray(tmpdir, data_path):
     assert len(lta["xforms"]) == lta["nxforms"] == 1
     xform = lta["xforms"][0]
 
-    assert np.allclose(
-        xform["m_L"], np.genfromtxt(test_lta, skip_header=6, skip_footer=20)
-    )
+    assert np.allclose(xform["m_L"], np.genfromtxt(test_lta, skip_header=6, skip_footer=20))
 
     outlta = (tmpdir / "out.lta").strpath
     with open(outlta, "w") as fp:
@@ -249,8 +245,9 @@ def test_Linear_common(tmpdir, data_path, sw, image_orientation, get_testdata):
 def test_LinearList_common(tmpdir, data_path, sw, image_orientation, get_testdata):
     tmpdir.chdir()
 
-    angles = np.random.uniform(low=-3.14, high=3.14, size=(5, 3))
-    translation = np.random.uniform(low=-5.0, high=5.0, size=(5, 3))
+    rng = np.random.default_rng(42)
+    angles = rng.uniform(low=-3.14, high=3.14, size=(5, 3))
+    translation = rng.uniform(low=-5.0, high=5.0, size=(5, 3))
     mats = [from_matvec(euler2mat(*a), t) for a, t in zip(angles, translation)]
 
     ext = ""
@@ -269,9 +266,9 @@ def test_LinearList_common(tmpdir, data_path, sw, image_orientation, get_testdat
     with pytest.raises(FileNotFoundError):
         factory.from_filename(fname)
 
-    tmpdir.join("singlemat.%s" % ext).write("")
+    tmpdir.join(f"singlemat.{ext}").write("")
     with pytest.raises(TransformFileError):
-        factory.from_filename("singlemat.%s" % ext)
+        factory.from_filename(f"singlemat.{ext}")
 
     tflist1.to_filename(fname)
     tflist2 = factory.from_filename(fname)
@@ -389,9 +386,7 @@ def test_afni_oblique(tmpdir, parameters, swapaxes, testdata_path, dir_x, dir_y,
     assert np.sqrt((diff[10:-10, 10:-10, 10:-10] ** 2).mean()) < 0.1
 
     # Check the target grid by 3dWarp and the affine & size interpolated by NiTransforms
-    cmd = (
-        f"3dWarp -verb -deoblique -NN -prefix {tmpdir}/deob.nii.gz {tmpdir}/orig.nii.gz"
-    )
+    cmd = f"3dWarp -verb -deoblique -NN -prefix {tmpdir}/deob.nii.gz {tmpdir}/orig.nii.gz"
     assert check_call([cmd], shell=True) == 0
 
     deobnii = nb.load("deob.nii.gz")

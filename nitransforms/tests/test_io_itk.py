@@ -101,9 +101,8 @@ def test_ITKLinearTransformArray(tmpdir, data_path):
         copytext = f.read()
     assert text == copytext
 
-    itklist = ITKLinearTransformArray(
-        xforms=[np.random.normal(size=(4, 4)) for _ in range(4)]
-    )
+    rng = np.random.default_rng(RNG_SEED)
+    itklist = ITKLinearTransformArray(xforms=[rng.normal(size=(4, 4)) for _ in range(4)])
 
     assert itklist["nxforms"] == 4
     assert itklist["xforms"][1].structarr["index"] == 1
@@ -118,9 +117,7 @@ def test_ITKLinearTransformArray(tmpdir, data_path):
 
     with open("extracted.tfm") as f:
         xfm2 = ITKLinearTransform.from_fileobj(f)
-    assert np.allclose(
-        xfm.structarr["parameters"][:3, ...], xfm2.structarr["parameters"][:3, ...]
-    )
+    assert np.allclose(xfm.structarr["parameters"][:3, ...], xfm2.structarr["parameters"][:3, ...])
 
     # ITK does not handle transforms lists in Matlab format
     with pytest.raises(TransformFileError):
@@ -138,9 +135,7 @@ def test_ITKLinearTransformArray(tmpdir, data_path):
 def test_itk_disp_load(size):
     """Checks field sizes."""
     with pytest.raises(TransformFileError):
-        ITKDisplacementsField.from_image(
-            nb.Nifti1Image(np.zeros(size), np.eye(4), None)
-        )
+        ITKDisplacementsField.from_image(nb.Nifti1Image(np.zeros(size), np.eye(4), None))
 
 
 def test_itk_disp_load_intent():
@@ -159,8 +154,7 @@ def test_itk_disp_load_intent():
     [
         (_datadir / "affine-antsComposite.h5", 1),
         (
-            _testdir
-            / "ds-005_sub-01_from-T1w_to-MNI152NLin2009cAsym_mode-image_xfm.h5",
+            _testdir / "ds-005_sub-01_from-T1w_to-MNI152NLin2009cAsym_mode-image_xfm.h5",
             2,
         ),
     ],
@@ -221,8 +215,7 @@ def test_itk_linear_h5(tmpdir, data_path, testdata_path):
 
     # Exercise only_linear
     ITKCompositeH5.from_filename(
-        testdata_path
-        / "ds-005_sub-01_from-T1w_to-MNI152NLin2009cAsym_mode-image_xfm.h5",
+        testdata_path / "ds-005_sub-01_from-T1w_to-MNI152NLin2009cAsym_mode-image_xfm.h5",
         only_linear=True,
     )
 
@@ -278,15 +271,11 @@ def test_itk_h5_field_order(tmp_path):
     field = np.stack([vals, vals + 100, vals + 200], axis=0)
 
     params = field.reshape(-1, order="C")
-    fixed = np.array(
-        list(shape) + [0, 0, 0] + [1, 1, 1] + list(np.eye(3).ravel()), dtype=float
-    )
+    fixed = np.array(list(shape) + [0, 0, 0] + [1, 1, 1] + list(np.eye(3).ravel()), dtype=float)
     fname = tmp_path / "field.h5"
     with H5File(fname, "w") as f:
         grp = f.create_group("TransformGroup")
-        grp.create_group("0")["TransformType"] = np.array(
-            [b"CompositeTransform_double_3_3"]
-        )
+        grp.create_group("0")["TransformType"] = np.array([b"CompositeTransform_double_3_3"])
         g1 = grp.create_group("1")
         g1["TransformType"] = np.array([b"DisplacementFieldTransform_float_3_3"])
         g1["TransformFixedParameters"] = fixed
@@ -361,15 +350,11 @@ def test_itk_h5_field_order_fortran(tmp_path):
     field = np.stack([vals, vals + 100, vals + 200], axis=0)
 
     params = field.reshape(-1, order="F")
-    fixed = np.array(
-        list(shape) + [0, 0, 0] + [1, 1, 1] + list(np.eye(3).ravel()), dtype=float
-    )
+    fixed = np.array(list(shape) + [0, 0, 0] + [1, 1, 1] + list(np.eye(3).ravel()), dtype=float)
     fname = tmp_path / "field_f.h5"
     with H5File(fname, "w") as f:
         grp = f.create_group("TransformGroup")
-        grp.create_group("0")["TransformType"] = np.array(
-            [b"CompositeTransform_double_3_3"]
-        )
+        grp.create_group("0")["TransformType"] = np.array([b"CompositeTransform_double_3_3"])
         g1 = grp.create_group("1")
         g1["TransformType"] = np.array([b"DisplacementFieldTransform_float_3_3"])
         g1["TransformFixedParameters"] = fixed
@@ -398,8 +383,8 @@ def test_densefield_map_vs_ants(testdata_path, tmp_path, ongrid):
     nii = ITKDisplacementsField.from_filename(warpfile)
 
     # Get sampling indices
-    coords_xyz, points_ijk, grid_xyz, shape, ref_affine, reference, subsample = (
-        get_points(nii, ongrid, npoints=5, rng=rng)
+    coords_xyz, points_ijk, grid_xyz, shape, ref_affine, reference, subsample = get_points(
+        nii, ongrid, npoints=5, rng=rng
     )
     coords_map = grid_xyz.reshape(*shape, 3)
 
@@ -464,8 +449,8 @@ def test_constant_field_vs_ants(tmp_path, get_testdata, image_orientation, ongri
     nii = get_testdata[image_orientation]
 
     # Get sampling indices
-    coords_xyz, points_ijk, grid_xyz, shape, ref_affine, reference, subsample = (
-        get_points(nii, ongrid, npoints=5, rng=rng)
+    coords_xyz, points_ijk, grid_xyz, shape, ref_affine, reference, subsample = get_points(
+        nii, ongrid, npoints=5, rng=rng
     )
 
     tol = (
@@ -528,12 +513,8 @@ def test_constant_field_vs_ants(tmp_path, get_testdata, image_orientation, ongri
     # http://sourceforge.net/p/advants/discussion/840261/thread/2a1e9307/
     ants_pts = np.vstack([ants_res[n] for n in ("x", "y", "z")]).T * (-1, -1, 1)
 
-    nb.Nifti1Image(grid_mapped_xyz, ref_affine, None).to_filename(
-        tmp_path / "grid_mapped.nii.gz"
-    )
-    nb.Nifti1Image(coords_map, ref_affine, None).to_filename(
-        tmp_path / "baseline_field.nii.gz"
-    )
+    nb.Nifti1Image(grid_mapped_xyz, ref_affine, None).to_filename(tmp_path / "grid_mapped.nii.gz")
+    nb.Nifti1Image(coords_map, ref_affine, None).to_filename(tmp_path / "baseline_field.nii.gz")
     nb.Nifti1Image(gold_mapped_xyz, ref_affine, None).to_filename(
         tmp_path / "gold_mapped_xyz.nii.gz"
     )
@@ -541,9 +522,7 @@ def test_constant_field_vs_ants(tmp_path, get_testdata, image_orientation, ongri
     if ongrid:
         ants_pts = ants_pts.reshape(*shape, 3)
 
-        nb.Nifti1Image(ants_pts, ref_affine, None).to_filename(
-            tmp_path / "ants_mapped_xyz.nii.gz"
-        )
+        nb.Nifti1Image(ants_pts, ref_affine, None).to_filename(tmp_path / "ants_mapped_xyz.nii.gz")
         np.testing.assert_allclose(gold_mapped_xyz, ants_pts, rtol=1e-2, atol=1e-3)
         np.testing.assert_allclose(deltas, ants_pts - coords_map, rtol=1e-2, atol=1e-3)
     else:

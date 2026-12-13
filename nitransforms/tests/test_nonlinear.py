@@ -83,9 +83,7 @@ def test_bsplines_init():
 
 def test_bsplines_references(testdata_path):
     with pytest.raises(TransformError):
-        BSplineFieldTransform(
-            testdata_path / "someones_bspline_coefficients.nii.gz"
-        ).to_field()
+        BSplineFieldTransform(testdata_path / "someones_bspline_coefficients.nii.gz").to_field()
 
     BSplineFieldTransform(
         testdata_path / "someones_bspline_coefficients.nii.gz",
@@ -101,8 +99,8 @@ def test_densefield_map(get_testdata, image_orientation, ongrid):
     nii = get_testdata[image_orientation]
 
     # Get sampling indices
-    coords_xyz, points_ijk, grid_xyz, shape, ref_affine, reference, subsample = (
-        get_points(nii, ongrid, rng=rng)
+    coords_xyz, points_ijk, grid_xyz, shape, ref_affine, reference, subsample = get_points(
+        nii, ongrid, rng=rng
     )
 
     coords_map = grid_xyz.reshape(*shape, 3)
@@ -123,9 +121,7 @@ def test_densefield_map(get_testdata, image_orientation, ongrid):
         np.testing.assert_allclose(coords_xyz, id_xfm_deltas.map(coords_xyz))
 
         # Build an identity transform (deformation)
-        id_xfm_field = DenseFieldTransform(
-            coords_map, is_deltas=False, reference=reference
-        )
+        id_xfm_field = DenseFieldTransform(coords_map, is_deltas=False, reference=reference)
         np.testing.assert_array_equal(coords_map, id_xfm_field._field)
         np.testing.assert_allclose(coords_xyz, id_xfm_field.map(coords_xyz), atol=atol)
 
@@ -142,9 +138,7 @@ def test_densefield_map(get_testdata, image_orientation, ongrid):
         zero_xfm_field = DenseFieldTransform(
             np.zeros_like(deltas), is_deltas=False, reference=reference
         )
-        np.testing.assert_array_equal(
-            np.zeros_like(zero_xfm_field._field), zero_xfm_field._field
-        )
+        np.testing.assert_array_equal(np.zeros_like(zero_xfm_field._field), zero_xfm_field._field)
         np.testing.assert_allclose(
             np.zeros_like(coords_xyz), zero_xfm_field.map(coords_xyz), atol=atol
         )
@@ -165,8 +159,7 @@ def test_densefield_map(get_testdata, image_orientation, ongrid):
     else:
         ongrid_xyz = xfm.map(grid_xyz[subsample])
         assert (
-            (np.linalg.norm(ongrid_xyz - mapped, axis=1) > 2).sum()
-            / ongrid_xyz.shape[0]
+            (np.linalg.norm(ongrid_xyz - mapped, axis=1) > 2).sum() / ongrid_xyz.shape[0]
         ) < 0.5
 
     # Exercise cached prefilter
@@ -234,16 +227,16 @@ def test_densefield_map_affine(is_deltas):
 
     Cubic splines can recover linear fields exactly, for testing interpolation.
     """
-    grid = nb.Nifti1Image(
-        np.zeros((21, 21, 21)), nb.affines.from_matvec(np.eye(3) * 4, [-40] * 3)
-    )
+    grid = nb.Nifti1Image(np.zeros((21, 21, 21)), nb.affines.from_matvec(np.eye(3) * 4, [-40] * 3))
     # This affine is a linear displacement (delta), note the zeroed diagonal
-    displacement_affine = np.array([
-        [0., 0.1, 0., 6.],
-        [0., 0., -0.05, -3.],
-        [0.08, 0., 0., 2.],
-        [0., 0., 0., 1.],
-    ])
+    displacement_affine = np.array(
+        [
+            [0.0, 0.1, 0.0, 6.0],
+            [0.0, 0.0, -0.05, -3.0],
+            [0.08, 0.0, 0.0, 2.0],
+            [0.0, 0.0, 0.0, 1.0],
+        ]
+    )
     locs = nb.affines.apply_affine(grid.affine, np.moveaxis(np.indices(grid.shape), 0, -1))
     displacement = nb.affines.apply_affine(displacement_affine, locs)
     field = displacement + (0 if is_deltas else locs)
@@ -264,9 +257,7 @@ def test_densefield_map_affine(is_deltas):
 def test_bspline_map_gridpoints():
     """BSpline mapping matches dense field on grid points."""
     ref = nb.Nifti1Image(np.zeros((5, 5, 5), dtype="uint8"), np.eye(4))
-    coeff = nb.Nifti1Image(
-        np.random.RandomState(0).rand(9, 9, 9, 3).astype("float32"), np.eye(4)
-    )
+    coeff = nb.Nifti1Image(np.random.RandomState(0).rand(9, 9, 9, 3).astype("float32"), np.eye(4))
 
     bspline = BSplineFieldTransform(coeff, reference=ref)
     dense = bspline.to_field()
@@ -282,7 +273,7 @@ def test_bspline_map_manual():
     """BSpline interpolation agrees with manual computation."""
     ref = nb.Nifti1Image(np.zeros((5, 5, 5), dtype="uint8"), np.eye(4))
     rng = np.random.RandomState(0)
-    coeff = nb.Nifti1Image(rng.rand(9, 9, 9, 3).astype("float32"), np.eye(4))
+    coeff = nb.Nifti1Image(rng.random(size=(9, 9, 9, 3)).astype("float32"), np.eye(4))
 
     bspline = BSplineFieldTransform(coeff, reference=ref)
 
@@ -290,9 +281,7 @@ def test_bspline_map_manual():
 
     def _cubic_bspline(d):
         d = np.abs(d)
-        return np.where(
-            d < 1, (4 - 6 * d**2 + 3 * d**3) / 6, np.where(d < 2, (2 - d) ** 3 / 6, 0)
-        )
+        return np.where(d < 1, (4 - 6 * d**2 + 3 * d**3) / 6, np.where(d < 2, (2 - d) ** 3 / 6, 0))
 
     def manual_map(x):
         ijk = (bspline._knots.inverse @ _as_homogeneous(x).squeeze())[:3]
@@ -355,9 +344,7 @@ def test_bspline_to_field_orientation(linear):
 
     field = _linear_bspline().to_field(reference=target)
 
-    assert np.allclose(
-        field._deltas.reshape(-1, 3), ImageGrid(target).ndcoords, atol=1e-3
-    )
+    assert np.allclose(field._deltas.reshape(-1, 3), ImageGrid(target).ndcoords, atol=1e-3)
 
 
 @pytest.mark.parametrize(
@@ -394,9 +381,7 @@ def test_bspline_to_field_new_reference():
 
     for target in (shifted, smaller):
         field = xfm.to_field(reference=target)
-        assert np.allclose(
-            field._deltas.reshape(-1, 3), ImageGrid(target).ndcoords, atol=1e-3
-        )
+        assert np.allclose(field._deltas.reshape(-1, 3), ImageGrid(target).ndcoords, atol=1e-3)
 
 
 @pytest.mark.parametrize("order", [1, 2, 3, 4, 5])
@@ -408,12 +393,8 @@ def test_bspline_order(order):
     points = rng.uniform(1, 4, size=(10, 3))
 
     # Tensor product of 1D basis functions, each centered on its knot
-    basis = BSpline.basis_element(
-        np.arange(order + 2) - (order + 1) / 2, extrapolate=False
-    )
-    weights = np.nan_to_num(
-        basis(points[:, np.newaxis, :] - np.arange(6)[:, np.newaxis])
-    )
+    basis = BSpline.basis_element(np.arange(order + 2) - (order + 1) / 2, extrapolate=False)
+    weights = np.nan_to_num(basis(points[:, np.newaxis, :] - np.arange(6)[:, np.newaxis]))
     expected = np.einsum(
         "pi,pj,pk,ijkc->pc", weights[..., 0], weights[..., 1], weights[..., 2], coeffs
     )

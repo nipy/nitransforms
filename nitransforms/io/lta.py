@@ -52,9 +52,7 @@ class VolumeGeometry(StringBasedStruct):
         """Format the structure as a text file."""
         sa = self.structarr
         lines = [
-            "valid = {}  # volume info {:s}valid".format(
-                sa["valid"], "" if sa["valid"] else "in"
-            ),
+            "valid = {}  # volume info {:s}valid".format(sa["valid"], "" if sa["valid"] else "in"),
             "filename = {}".format(sa["filename"]),
             "volume = {:d} {:d} {:d}".format(*sa["volume"]),
             "voxelsize = {:.15e} {:.15e} {:.15e}".format(*sa["voxelsize"]),
@@ -111,9 +109,7 @@ class VolumeGeometry(StringBasedStruct):
             assert label.strip() == key
 
             parsed = (
-                np.genfromtxt(
-                    [valstring.encode()], autostrip=True, dtype=cls.dtype[key]
-                )
+                np.genfromtxt([valstring.encode()], autostrip=True, dtype=cls.dtype[key])
                 if valstring.strip()
                 else None
             )
@@ -182,9 +178,8 @@ class FSLinearTransform(LinearTransformStruct):
             return
 
         raise NotImplementedError(
-            "Converting {} to {} is not yet available".format(
-                transform_codes.label[current], transform_codes.label[new_type]
-            )
+            f"Converting {transform_codes.label[current]} to "
+            f"{transform_codes.label[new_type]} is not yet available"
         )
 
     def to_ras(self, moving=None, reference=None):
@@ -264,7 +259,7 @@ class FSLinearTransform(LinearTransformStruct):
         lines = _drop_comments(string).splitlines()
 
         fields = ("type", "nxforms", "mean", "sigma")
-        for key in fields[partial * 2:]:
+        for key in fields[partial * 2 :]:
             label, valstring = lines.pop(0).split(" = ")
             assert label.strip() == key
 
@@ -367,9 +362,7 @@ class FSLinearTransformArray(BaseLinearTransformList):
             val = np.genfromtxt([valstring.encode()], dtype=cls.dtype[key])
             sa[key] = val.reshape(sa[key].shape) if val.size else ""
         for _ in range(sa["nxforms"]):
-            lta._xforms.append(
-                cls._inner_type.from_string("\n".join(lines[:25]), partial=True)
-            )
+            lta._xforms.append(cls._inner_type.from_string("\n".join(lines[:25]), partial=True))
             lta._xforms[-1].structarr["type"] = sa["type"]
             lines = lines[25:]
         for key in ("subject", "fscale"):
@@ -401,9 +394,7 @@ class FSLinearTransformArray(BaseLinearTransformList):
         sa["nxforms"] = ras.shape[0]
         for i in range(sa["nxforms"]):
             lt._xforms.append(
-                cls._inner_type.from_ras(
-                    ras[i, ...], moving=moving, reference=reference
-                )
+                cls._inner_type.from_ras(ras[i, ...], moving=moving, reference=reference)
             )
 
         sa["subject"] = "unset"
@@ -414,9 +405,5 @@ class FSLinearTransformArray(BaseLinearTransformList):
 def _drop_comments(string):
     """Drop comments."""
     return "\n".join(
-        [
-            line.split("#")[0].strip()
-            for line in string.splitlines()
-            if line.split("#")[0].strip()
-        ]
+        [line.split("#")[0].strip() for line in string.splitlines() if line.split("#")[0].strip()]
     )
