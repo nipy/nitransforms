@@ -32,7 +32,7 @@ class AFNILinearTransform(LinearParameters):
         string = f"{self}\n"
         if banner:
             string = f"# 3dvolreg matrices (DICOM-to-DICOM, row-by-row):\n{string}"
-        return string % self
+        return string
 
     @classmethod
     def from_ras(cls, ras, moving=None, reference=None):
