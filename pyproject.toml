@@ -229,7 +229,7 @@ select = [
   "UP",   # pyupgrade
   "NPY",  # numpy
 ]
-ignore = ["E266", "E231"]
+ignore = ["E266"]
 
 [tool.codespell]
 skip = "*.svg,*.ipynb,pixi.lock,.git,docs/_build"
