@@ -14,6 +14,7 @@ from nitransforms.analysis.utils import (
     AFFINE_SHAPE_ERROR,
     AFFINE_SEQ_SHAPE_ERROR,
     AFFINE_TYPE_ERROR_MSG,
+    CENTER_OF_ROTATION_SHAPE_ERROR_MSG,
     MOTION_FORMAT_AFNI,
     MOTION_FORMAT_FSL,
     MOTION_PARAMS_SHAPE_ERROR_MSG,
@@ -22,6 +23,7 @@ from nitransforms.analysis.utils import (
     ROTATIONS_SHAPE_ERROR_MSG,
     TRANSLATIONS_ERROR_MSG,
     MotionParameters,
+    _coerce_center_of_rotation,
     affine_to_motion_params,
     compute_fd_from_motion,
     compute_fd_from_transform,
@@ -73,6 +75,20 @@ def rotation_transform():
         ]
     )
     return nt.linear.Affine(map=rot)
+
+
+@pytest.mark.parametrize(
+    "cor, match_msg",
+    [
+        ([1.0, 2.0], CENTER_OF_ROTATION_SHAPE_ERROR_MSG),
+        (np.array([1.0, 2.0]), CENTER_OF_ROTATION_SHAPE_ERROR_MSG),
+        (np.ones((4,)), CENTER_OF_ROTATION_SHAPE_ERROR_MSG),
+        (np.zeros((10, 3)), CENTER_OF_ROTATION_SHAPE_ERROR_MSG),
+    ],
+)
+def test_center_of_rotation_validation(cor, match_msg):
+    with pytest.raises(ValueError, match=re.escape(match_msg)):
+        _coerce_center_of_rotation(cor)
 
 
 @pytest.mark.parametrize(
@@ -170,20 +186,35 @@ def test_affine_motion_params_roundtrip(num_frames):
     rng = np.random.default_rng(17)
     translations = rng.uniform(-5.0, 5.0, size=(num_frames, 3))
     rotations = rng.uniform(-0.1, 0.1, size=(num_frames, 3))  # small angles
+    center = np.array([10.0, -5.0, 2.0])
 
     original_params = MotionParameters(translations=translations, rotations=rotations)
 
     # Convert to mapping
-    mapping = motion_params_to_affine(original_params)
+    mapping = motion_params_to_affine(original_params, center_of_rotation=center)
     assert isinstance(mapping, LinearTransformsMapping)
     assert len(mapping) == num_frames
 
     # Convert back to motion parameters
     # mapping.matrix returns the batch array of shape (T, 4, 4)
-    recovered_params = affine_to_motion_params(mapping.matrix)
+    recovered_params = affine_to_motion_params(mapping.matrix, center_of_rotation=center)
 
     assert np.allclose(recovered_params.translations, original_params.translations, atol=1e-5)
     assert np.allclose(recovered_params.rotations, original_params.rotations, atol=1e-5)
+
+
+def test_motion_params_to_affine_rotates_about_center():
+    center = np.array([10.0, 0.0, 0.0])
+    translation = np.array([1.0, 2.0, 3.0])
+    params = MotionParameters(
+        translations=translation[None, :],
+        rotations=np.array([[0.0, 0.0, np.pi / 2]]),
+    )
+
+    mapping = motion_params_to_affine(params, center_of_rotation=center)
+    mapped_center = mapping[0].map(center[None, :])
+
+    assert np.allclose(mapped_center, (center + translation)[None, :])
 
 
 @pytest.mark.parametrize(

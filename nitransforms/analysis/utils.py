@@ -24,6 +24,7 @@ from itertools import product
 
 import nibabel as nb
 import numpy as np
+from numpy.typing import ArrayLike, NDArray
 from scipy.spatial.transform import Rotation as R
 
 from nitransforms.base import TransformBase
@@ -42,6 +43,8 @@ MOTION_FORMAT_AFNI = "afni"
 MOTION_FORMAT_FSL = "fsl"
 """FSL motion parameter format identifier."""
 
+CENTER_OF_ROTATION_SHAPE_ERROR_MSG = "Center of rotation must have shape (3,)."
+"""Center of rotation shape error message"""
 TRANSLATIONS_ERROR_MSG = "'translations' must have shape (T, 3)."
 """Translations shape error message"""
 ROTATIONS_SHAPE_ERROR_MSG = "'rotations' must have shape (R, 3)."
@@ -62,6 +65,33 @@ AFFINE_SHAPE_ERROR = "Affine input must have shape (4, 4)."
 """Affine shape error message."""
 AFFINE_SEQ_SHAPE_ERROR = "Affine input must have shape (4, 4) or (T, 4, 4)."
 """Affine sequence error message."""
+
+
+def _coerce_center_of_rotation(center_of_rotation: ArrayLike | None) -> NDArray[np.float64]:
+    """Convert a rotation center to a validated 3D float vector.
+
+    Parameters
+    ----------
+    center_of_rotation : array-like, shape (3,) or None
+        Rotation center in physical coordinates. ``None`` means the origin.
+
+    Returns
+    -------
+    :class:`numpy.ndarray`, shape (3,)
+        The center as a floating-point vector.
+
+    Raises
+    ------
+    ValueError
+        If the supplied center does not have shape ``(3,)``.
+    """
+
+    if center_of_rotation is None:
+        return np.zeros(3)
+    center = np.asarray(center_of_rotation, dtype=float)
+    if center.shape != (3,):
+        raise ValueError(CENTER_OF_ROTATION_SHAPE_ERROR_MSG)
+    return center
 
 
 @dataclass(frozen=True)
@@ -167,8 +197,24 @@ def extract_motion_parameters(
 
 def affine_to_motion_params(
     affine: Affine | LinearTransformsMapping | np.ndarray,
+    *,
+    center_of_rotation: np.ndarray | None = None,
 ) -> MotionParameters:
-    """Convert affine transformation(s) into a :class:`MotionParameters`.
+    r"""Convert affine transformation(s) into a :class:`MotionParameters`.
+
+    Extracts motion parameters from affine transformations.
+
+    For an affine with rotation block :math:`\mathbf{R}` and offset
+    :math:`\mathbf{b}`, the translation relative to center of rotation
+    :math:`\mathbf{c}` is
+
+    .. math::
+
+       \mathbf{t} = \mathbf{b} - \mathbf{c} + \mathbf{R}\mathbf{c}.
+
+    The rotation parameters are the Euler angles corresponding to
+    :math:`\mathbf{R}`. This conversion assumes the affine's linear block
+    represents a rotation (not scaling or shear).
 
     Parameters
     ----------
@@ -176,6 +222,9 @@ def affine_to_motion_params(
         A single ``(4, 4)`` affine matrix, an :class:`~nitransforms.linear.Affine`
         instance, a :class:`~nitransforms.linear.LinearTransformsMapping` sequence,
         or a batch array of shape ``(T, 4, 4)``.
+    center_of_rotation : array-like, shape (3,), optional
+        Rotation center in the same physical coordinate space as the affine.
+        Defaults to the origin.
 
     Returns
     -------
@@ -196,7 +245,25 @@ def affine_to_motion_params(
     >>> params_batch = affine_to_motion_params(batch_mat)
     >>> params_batch.translations.shape
     (3, 3)
+
+    This affine is a 90-degree rotation about ``[1, 0, 0]`` with no
+    translation relative to that center:
+    >>> aff = np.array([
+    ...     [0.0, -1.0, 0.0,  1.0],
+    ...     [1.0,  0.0, 0.0, -1.0],
+    ...     [0.0,  0.0, 1.0,  0.0],
+    ...     [0.0,  0.0, 0.0,  1.0],
+    ... ])
+    >>> params = affine_to_motion_params(
+    ...     aff, center_of_rotation=np.array([1.0, 0.0, 0.0])
+    ... )
+    >>> np.allclose(params.translations, np.zeros((1, 3)))
+    True
+    >>> np.allclose(params.rotations, [[np.pi / 2, 0.0, 0.0]])
+    True
     """
+    center = _coerce_center_of_rotation(center_of_rotation)
+
     # Check LinearTransformsMapping before Affine
     if isinstance(affine, LinearTransformsMapping):
         matrices = affine.matrix
@@ -225,19 +292,48 @@ def affine_to_motion_params(
 
     for i in range(T):
         M = matrices[i]
-        translations[i] = M[:3, 3]
-        rotations[i] = nb.eulerangles.mat2euler(M[:3, :3])
+        rotation = M[:3, :3]
+        rotations[i] = nb.eulerangles.mat2euler(rotation)
+        translations[i] = M[:3, 3] - center + rotation @ center
 
     return MotionParameters(translations=translations, rotations=rotations)
 
 
-def motion_params_to_affine(motion_parameters: MotionParameters) -> LinearTransformsMapping:
-    """Convert a :class:`MotionParameters` object into a :class:`LinearTransformsMapping`.
+def motion_params_to_affine(
+    motion_parameters: MotionParameters,
+    *,
+    center_of_rotation: np.ndarray | None = None,
+) -> LinearTransformsMapping:
+    r"""Convert a :class:`MotionParameters` object into a :class:`LinearTransformsMapping`.
+
+    Converts motion parameters to a sequence of affine transformations.
+
+    For each frame, let :math:`\mathbf{R}` be the rotation represented by the
+    frame's Euler angles, :math:`\mathbf{t}` its translation, and
+    :math:`\mathbf{c}` the center of rotation. The transform maps a point
+    :math:`\mathbf{x}` to
+
+    .. math::
+
+       \mathbf{x}' = \mathbf{c} + \mathbf{R}(\mathbf{x} - \mathbf{c})
+                     + \mathbf{t}.
+
+    Equivalently, its homogeneous matrix is
+
+    .. math::
+
+       \begin{bmatrix}
+       \mathbf{R} & \mathbf{t} + \mathbf{c} - \mathbf{R}\mathbf{c} \\
+       \mathbf{0}^{T} & 1
+       \end{bmatrix}.
 
     Parameters
     ----------
-    motion_parameters
-        A :class:`MotionParameters` object holding translations and rotations.
+    motion_parameters : class:`MotionParameters`
+        Per-frame translations and Euler-angle rotations.
+    center_of_rotation : array-like, shape (3,), optional
+        Rotation center in the same physical coordinate space as the affine.
+        Defaults to the origin.
 
     Returns
     -------
@@ -255,9 +351,22 @@ def motion_params_to_affine(motion_parameters: MotionParameters) -> LinearTransf
     >>> mapping = motion_params_to_affine(params)
     >>> len(mapping)
     3
+
+    A 90-degree rotation about a non-origin center leaves that center fixed
+    when the translation is zero:
+    >>> params = MotionParameters(
+    ...     translations=np.zeros((1, 3)),
+    ...     rotations=np.array([[np.pi / 2, 0.0, 0.0]]),
+    ... )
+    >>> cor = np.array([1.0, 0.0, 0.0])
+    >>> mapping = motion_params_to_affine(params, center_of_rotation=cor)
+    >>> np.allclose(mapping[0].map(cor[None, :]), cor[None, :])
+    True
     """
     if not isinstance(motion_parameters, MotionParameters):
         raise TypeError(MOTION_PARAMS_INST_ERROR_MSG)
+
+    center = _coerce_center_of_rotation(center_of_rotation)
 
     translations = motion_parameters.translations
     rotations = motion_parameters.rotations
@@ -266,7 +375,7 @@ def motion_params_to_affine(motion_parameters: MotionParameters) -> LinearTransf
     transforms = []
     for i in range(T):
         R = nb.eulerangles.euler2mat(*rotations[i])
-        t = translations[i]
+        t = translations[i] + center - R @ center
         mat = nb.affines.from_matvec(R, t)
         transforms.append(Affine(mat))
 
