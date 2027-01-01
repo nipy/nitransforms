@@ -559,6 +559,107 @@ def test_apply_serial_bounded_memory(tmp_path, ext, data_dtype, keep_file_open, 
     assert growth < 0.25 * added_nbytes, f"{growth=}, {added_nbytes=}"
 
 
+@pytest.fixture
+def motion():
+    """Create a series of nine volumes and matching subvoxel head-motion transforms."""
+    rng = np.random.default_rng(1234)
+    img = nb.Nifti1Image(rng.random((12, 11, 10, 9), dtype=np.float32), np.diag([2, 2, 3, 1]))
+    hmc = nitl.LinearTransformsMapping(
+        [
+            from_matvec(euler2mat(*rng.normal(0, 0.02, 3)), rng.normal(0, 0.5, 3))
+            for _ in range(img.shape[-1])
+        ]
+    )
+    return img, hmc
+
+
+@pytest.mark.parametrize("members", ["hmc", "affine+hmc", "field+hmc", "affine+(field+hmc)"])
+def test_apply_serial_matches_joint(motion, members):
+    """Mapping one volume at a time gives the same output as mapping all volumes at once."""
+    img, hmc = motion
+    affine = nitl.Affine.from_matvec(vec=(0.7, -0.4, 0.2))
+    deltas = np.random.default_rng(0).normal(0, 0.3, (*img.shape[:3], 3))
+    field = nitnl.DenseFieldTransform(
+        nb.Nifti1Image(deltas.astype(np.float32), img.affine), is_deltas=True
+    )
+    xfm = {
+        "hmc": hmc,
+        "affine+hmc": nitm.TransformChain([affine, hmc]),
+        "field+hmc": nitm.TransformChain([field, hmc]),
+        "affine+(field+hmc)": nitm.TransformChain([affine, nitm.TransformChain([field, hmc])]),
+    }[members]
+    serial, joint = (
+        np.asanyarray(apply(xfm, img, reference=img, serialize_nvols=nvols).dataobj)
+        for nvols in (2, np.inf)
+    )
+    assert np.allclose(serial, joint, atol=1e-5)
+
+
+@pytest.mark.parametrize("serialize_4d", [True, False])
+@pytest.mark.parametrize("chain", [True, False])
+def test_apply_mapping_of_one(motion, serialize_4d, chain):
+    """A mapping with a single matrix resamples 4D data as the affine does."""
+    img, _ = motion
+    affine = nitl.Affine.from_matvec(vec=(0.7, -0.4, 0.2))
+    single = nitl.LinearTransformsMapping([affine])
+    shift = nitl.Affine.from_matvec(vec=(0, 1, 0))
+    moved, expected = (
+        np.asanyarray(
+            apply(
+                nitm.TransformChain([shift, xfm]) if chain else xfm,
+                img,
+                reference=img,
+                serialize_nvols=2 if serialize_4d else np.inf,
+            ).dataobj
+        )
+        for xfm in (single, affine)
+    )
+    assert np.allclose(moved, expected, atol=1e-5)
+
+
+def test_apply_serial_maps_common_transforms_once(motion):
+    """The transforms before the first per-volume one are not mapped for every volume."""
+
+    class CountingAffine(nitl.Affine):
+        calls = 0
+
+        def map(self, *args, **kwargs):
+            CountingAffine.calls += 1
+            return super().map(*args, **kwargs)
+
+    img, hmc = motion
+    chain = nitm.TransformChain([CountingAffine(), hmc])
+    apply(chain, img, reference=img, serialize_nvols=2)
+    assert CountingAffine.calls == 1
+
+
+@pytest.mark.parametrize("chain", [True, False])
+def test_apply_serial_4d_bounded_memory(chain):
+    """Serialized resampling does not hold the coordinates of every volume at once."""
+    excess = {}
+    for nvols in (50, 250):
+        img = nb.Nifti1Image(np.ones((16, 16, 16, nvols), dtype=np.float32), np.eye(4))
+        # Subvoxel motion, as in head-motion correction
+        xfm = nitl.LinearTransformsMapping(
+            [nitl.Affine.from_matvec(vec=(0.5 * vol / nvols, 0.25, 0.1)) for vol in range(nvols)]
+        )
+        if chain:
+            xfm = nitm.TransformChain([nitl.Affine.from_matvec(vec=(1, 0, 0)), xfm])
+
+        tracemalloc.start()
+        try:
+            moved = apply(xfm, img, reference=img, serialize_nvols=2, max_concurrent=2)
+            _, peak = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+        excess[nvols] = peak - moved.dataobj.nbytes
+
+    # The coordinates take at least three times the memory of the float32 series
+    added_nbytes = moved.dataobj.nbytes // 250 * 200
+    growth = excess[250] - excess[50]
+    assert growth < 0.25 * added_nbytes, f"{growth=}, {added_nbytes=}"
+
+
 def test_apply_serial_propagates_errors():
     """An error raised while resampling a volume surfaces from ``apply``."""
     # One worker and six volumes fill the window, so the error surfaces mid-series

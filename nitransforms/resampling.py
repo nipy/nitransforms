@@ -8,9 +8,11 @@
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ##
 """Resampling utilities."""
 
+from collections.abc import Iterator
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from os import cpu_count
 from contextlib import suppress
+from itertools import repeat
 from pathlib import Path
 
 import numpy as np
@@ -27,6 +29,7 @@ from nitransforms.base import (
     SpatialReference,
     _as_homogeneous,
 )
+from nitransforms.linear import LinearTransformsMapping
 from nitransforms.manip import TransformChain
 
 SERIALIZE_VOLUME_WINDOW_WIDTH: int = 8
@@ -36,7 +39,7 @@ SERIALIZE_VOLUME_WINDOW_WIDTH: int = 8
 def _apply_serial(
     data: np.ndarray,
     spatialimage: SpatialImage,
-    targets: np.ndarray,
+    targets: Iterator[np.ndarray],
     n_resamplings: int,
     output: np.ndarray,
     input_dtype: np.dtype,
@@ -49,8 +52,8 @@ def _apply_serial(
     """
     Resample through a given transform serially, in a 3D+t setting.
 
-    Volumes are read in order on the calling thread and resampled by up to
-    ``max_concurrent`` workers.
+    Volumes and their target coordinates are read in order on the calling thread,
+    and resampled by up to ``max_concurrent`` workers.
     At most ``2 * max_concurrent`` volumes are pending at once, which bounds
     memory use for long series.
 
@@ -61,9 +64,9 @@ def _apply_serial(
     spatialimage : :obj:`~nibabel.spatialimages.SpatialImage` or :obj:`os.PathLike`
         The image object containing the data to be resampled in reference
         space
-    targets : :obj:`~numpy.ndarray`
-        The precomputed target coordinates for mapping, with shape
-        ``(n_xfms, n_dim, n_vox)``.
+    targets : :obj:`~collections.abc.Iterator`
+        The target coordinates for mapping each volume, with shape ``(n_dim, n_vox)``.
+        A generator that calculates them on demand keeps memory use low.
     n_resamplings : :obj:`int`
         Total number of 3D resamplings (can be defined by the input image, the transform,
         or be matched, that is, same number of volumes in the input and number of transforms).
@@ -104,9 +107,7 @@ def _apply_serial(
                 for job in done:
                     job.result()  # Re-raise any exception from the workers
 
-            # A 4D transform has one coordinate set per volume; a 3D transform has a
-            # single set (shape[0] == 1) reused for every volume.
-            targets_t = targets[t if targets.shape[0] > 1 else 0, ...]
+            targets_t = next(targets)
 
             data_t = (
                 data
@@ -231,22 +232,26 @@ def apply(
     n_resamplings = max(data_nvols, xfm_nvols)
     serialize_4d = n_resamplings >= serialize_nvols
 
-    targets = None
     ref_ndcoords = _ref.ndcoords
+    data_grid = ImageGrid(spatialimage)
 
-    targets = (
-        ImageGrid(spatialimage).index(_as_homogeneous(transform.map(ref_ndcoords), dim=_ref.ndim))
-        if targets is None
-        else targets
-    )
-
-    # Ensure consistent targets shape
-    if targets.ndim == 2:  # (Nv, 3) -> (Nt {1}, 3, Nv)
-        targets = targets.T[np.newaxis, ...]
-    else:  # (Nt, Nv, 3) -> (Nt, 3, Nv)
-        targets = np.moveaxis(targets, -1, 1)
+    def _get_targets(coords):
+        """Convert physical coordinates into indices of the input image."""
+        targets = data_grid.index(_as_homogeneous(coords, dim=_ref.ndim))
+        # Ensure consistent targets shape
+        if targets.ndim == 2:  # (Nv, 3) -> (Nt {1}, 3, Nv)
+            return targets.T[np.newaxis, ...]
+        return np.moveaxis(targets, -1, 1)  # (Nt, Nv, 3) -> (Nt, 3, Nv)
 
     if serialize_4d:
+        if xfm_nvols > 1:
+            # One coordinate set per volume. Together they take many times the memory of
+            # the series, so calculate each one only when its volume is due.
+            targets = (_get_targets(c)[0] for c in _map_volumes(transform, ref_ndcoords))
+        else:
+            # A single coordinate set, reused for every volume
+            targets = repeat(_get_targets(transform.map(ref_ndcoords))[0])
+
         data = np.asanyarray(spatialimage.dataobj, dtype=input_dtype) if data_nvols == 1 else None
 
         # Order F ensures individual volumes are contiguous in memory
@@ -269,6 +274,7 @@ def apply(
     else:
         data = np.asanyarray(spatialimage.dataobj, dtype=input_dtype)
 
+        targets = _get_targets(transform.map(ref_ndcoords))
         n_dim, n_vox = targets.shape[1:]
 
         if n_resamplings == 1:
@@ -334,6 +340,34 @@ def _nvols(transform):
             f"Cannot chain per-volume transforms of different lengths {sorted(nvols)}."
         )
     return nvols.pop() if nvols else 1
+
+
+def _map_volumes(transform, coords):
+    """Map coordinates through a per-volume transform, yielding one volume at a time."""
+
+    def _flatten(xfm):
+        if not isinstance(xfm, TransformChain):
+            return [xfm]
+        return [member for link in xfm.transforms for member in _flatten(link)]
+
+    def _map(xfm, coords, t):
+        if len(xfm) > 1:
+            xfm = xfm[t]
+        elif isinstance(xfm, LinearTransformsMapping):  # Its map() adds a volume axis
+            xfm = xfm[0]
+        return xfm.map(coords)
+
+    xfms = _flatten(transform)
+
+    # The result of the transforms before the first per-volume one is the same for all volumes
+    while len(xfms[0]) == 1:
+        coords = _map(xfms.pop(0), coords, 0)
+
+    for t in range(_nvols(transform)):
+        mapped = coords
+        for xfm in xfms:
+            mapped = _map(xfm, mapped, t)
+        yield mapped
 
 
 def cap_dtype(dt, nbytes):
