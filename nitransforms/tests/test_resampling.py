@@ -617,6 +617,26 @@ def test_apply_mapping_of_one(motion, serialize_4d, chain):
     assert np.allclose(moved, expected, atol=1e-5)
 
 
+@pytest.mark.parametrize("position", ["before", "after"])
+def test_apply_serial_mapping_of_one_in_chain(motion, position):
+    """A single-matrix mapping chained with a per-volume transform matches the affine."""
+    img, hmc = motion
+    affine = nitl.Affine.from_matvec(vec=(0.7, -0.4, 0.2))
+    single = nitl.LinearTransformsMapping([affine])
+    moved, expected = (
+        np.asanyarray(
+            apply(
+                nitm.TransformChain([xfm, hmc] if position == "before" else [hmc, xfm]),
+                img,
+                reference=img,
+                serialize_nvols=2,
+            ).dataobj
+        )
+        for xfm in (single, affine)
+    )
+    assert np.allclose(moved, expected, atol=1e-5)
+
+
 def test_apply_serial_maps_common_transforms_once(motion):
     """The transforms before the first per-volume one are not mapped for every volume."""
 

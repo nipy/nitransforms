@@ -40,7 +40,6 @@ def _apply_serial(
     data: np.ndarray,
     spatialimage: SpatialImage,
     targets: Iterator[np.ndarray],
-    n_resamplings: int,
     output: np.ndarray,
     input_dtype: np.dtype,
     order: int = 3,
@@ -66,10 +65,8 @@ def _apply_serial(
         space
     targets : :obj:`~collections.abc.Iterator`
         The target coordinates for mapping each volume, with shape ``(n_dim, n_vox)``.
-        A generator that calculates them on demand keeps memory use low.
-    n_resamplings : :obj:`int`
-        Total number of 3D resamplings (can be defined by the input image, the transform,
-        or be matched, that is, same number of volumes in the input and number of transforms).
+        Its length defines the number of resamplings; a generator that calculates
+        them on demand keeps memory use low.
     output : :obj:`~numpy.ndarray`
         The output data array where resampled values will be stored volume-by-volume.
     order : :obj:`int`, optional
@@ -101,14 +98,7 @@ def _apply_serial(
     max_pending = 2 * max_concurrent
     with ThreadPoolExecutor(max_workers=max_concurrent) as executor:
         pending = set()
-        for t in range(n_resamplings):
-            if len(pending) >= max_pending:
-                done, pending = wait(pending, return_when=FIRST_COMPLETED)
-                for job in done:
-                    job.result()  # Re-raise any exception from the workers
-
-            targets_t = next(targets)
-
+        for t, targets_t in enumerate(targets):
             data_t = (
                 data
                 if data is not None
@@ -127,6 +117,11 @@ def _apply_serial(
                     prefilter=prefilter,
                 )
             )
+
+            if len(pending) >= max_pending:
+                done, pending = wait(pending, return_when=FIRST_COMPLETED)
+                for job in done:
+                    job.result()  # Re-raise any exception from the workers
 
         for job in pending:
             job.result()
@@ -250,7 +245,7 @@ def apply(
             targets = (_get_targets(c)[0] for c in _map_volumes(transform, ref_ndcoords))
         else:
             # A single coordinate set, reused for every volume
-            targets = repeat(_get_targets(transform.map(ref_ndcoords))[0])
+            targets = repeat(_get_targets(transform.map(ref_ndcoords))[0], n_resamplings)
 
         data = np.asanyarray(spatialimage.dataobj, dtype=input_dtype) if data_nvols == 1 else None
 
@@ -262,7 +257,6 @@ def apply(
             data,
             spatialimage,
             targets,
-            n_resamplings,
             resampled,
             input_dtype,
             order=order,
